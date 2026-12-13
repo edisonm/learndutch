@@ -20,8 +20,6 @@ const en = {
   "dashboard.progression.title": "Level progression",
   "dashboard.progression.hint":
     "Choose the level you are working towards. The whole app follows this choice.",
-  "dashboard.backup.text": "Export or import your progress as JSON.",
-  "dashboard.settings.title": "Settings",
   "dashboard.currentUnit": "Current unit",
 
   "quiz.title": "Daily quiz",
@@ -212,7 +210,6 @@ const en = {
   "course.select": "Course unit",
   "course.unit": "Unit {number}",
   "nav.lists": "My lists",
-  "dashboard.lists.text": "Import and export your own verbs or prepositions.",
   "lists.title": "My lists",
   "lists.intro":
     "Practise from your own verb and preposition lists. They are stored in your account and synced with your progress.",
@@ -266,8 +263,6 @@ const es: Messages = {
   "dashboard.progression.title": "Progresión de nivel",
   "dashboard.progression.hint":
     "Elige el nivel hacia el que trabajas. Toda la aplicación sigue esta elección.",
-  "dashboard.backup.text": "Exporta o importa tu progreso como JSON.",
-  "dashboard.settings.title": "Configuración",
   "dashboard.currentUnit": "Unidad actual",
 
   "quiz.title": "Quiz diario",
@@ -458,7 +453,6 @@ const es: Messages = {
   "course.select": "Unidad del curso",
   "course.unit": "Unidad {number}",
   "nav.lists": "Mis listas",
-  "dashboard.lists.text": "Importa y exporta tus propios verbos o preposiciones.",
   "lists.title": "Mis listas",
   "lists.intro":
     "Practica con tus propias listas de verbos y preposiciones. Se guardan en tu cuenta y se sincronizan con tu progreso.",
@@ -508,8 +502,6 @@ const nl: Messages = {
   "dashboard.progression.title": "Niveauvoortgang",
   "dashboard.progression.hint":
     "Kies het niveau waarnaar je streeft. De hele app volgt deze keuze.",
-  "dashboard.backup.text": "Exporteer of importeer je voortgang als JSON.",
-  "dashboard.settings.title": "Instellingen",
   "dashboard.currentUnit": "Huidige unit",
 
   "quiz.title": "Dagelijkse quiz",
@@ -700,7 +692,6 @@ const nl: Messages = {
   "course.select": "Cursusunit",
   "course.unit": "Unit {number}",
   "nav.lists": "Mijn lijsten",
-  "dashboard.lists.text": "Importeer en exporteer je eigen werkwoorden of voorzetsels.",
   "lists.title": "Mijn lijsten",
   "lists.intro":
     "Oefen met je eigen werkwoorden- en voorzetsellijsten. Ze staan in je account en worden met je voortgang gesynchroniseerd.",

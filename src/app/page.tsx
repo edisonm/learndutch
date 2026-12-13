@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { bands } from "@/content/bands";
 import { unitsByBand, unitById, unitTitle } from "@/content/units";
@@ -70,13 +69,6 @@ export default function Dashboard() {
         )}
       </section>
 
-      <section className="stack stack-4">
-        <h2 className="section-title">{t("dashboard.settings.title")}</h2>
-        <div className="grid-2">
-          <Entry href="/lists" title={t("nav.lists")} text={t("dashboard.lists.text")} />
-          <Entry href="/backup" title={t("nav.backup")} text={t("dashboard.backup.text")} />
-        </div>
-      </section>
     </div>
   );
 }
@@ -87,14 +79,5 @@ function Stat({ label, value }: { label: string; value?: number }) {
       <div className="big-text">{value ?? "–"}</div>
       <div className="hint">{label}</div>
     </div>
-  );
-}
-
-function Entry({ href, title, text }: { href: string; title: string; text: string }) {
-  return (
-    <Link href={href} className="tile">
-      <div className="heading">{title}</div>
-      <div className="hint">{text}</div>
-    </Link>
   );
 }
