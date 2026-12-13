@@ -330,6 +330,12 @@ button:disabled {
   font-weight: 600;
 }
 
+.section-title {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+
 .prompt {
   font-weight: 500;
 }
@@ -437,6 +443,11 @@ button:disabled {
 
 .tile:hover {
   border-color: var(--foreground);
+}
+
+.tile.is-active {
+  border-color: var(--foreground);
+  background: var(--surface-raised);
 }
 
 .notice {

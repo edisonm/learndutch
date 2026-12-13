@@ -6,7 +6,9 @@ import { scheduleSync } from "@/lib/sync";
 import { newProgress, schedule, type Grade } from "@/lib/srs";
 import { generateVocab } from "@/lib/ai";
 import type { Deck, VocabCard } from "@/content/vocab";
-import { units } from "@/content/units";
+import { bandById } from "@/content/bands";
+import { units, unitsByBand, unitById } from "@/content/units";
+import { useCoursePreference } from "@/lib/course-preference";
 import { useI18n } from "@/i18n/provider";
 import { SpeakButton } from "@/components/speak-button";
 
@@ -51,6 +53,7 @@ async function loadDeckQueue(deck: Deck) {
 
 export default function FlashcardsPage() {
   const { locale, t } = useI18n();
+  const [unit] = useCoursePreference();
   const [deck, setDeck] = useState<Deck | null>(null);
   const [cards, setCards] = useState<VocabCard[] | null>(null);
   const [dueCounts, setDueCounts] = useState<Record<string, number>>({});
@@ -64,11 +67,16 @@ export default function FlashcardsPage() {
   }, [deck]);
 
   if (!deck) {
+    // The band is chosen on the dashboard; show only that band's decks.
+    const current = unitById(unit);
+    const band = current ? bandById(current.band) : undefined;
+    const decks = band ? unitsByBand(band.id) : units;
     return (
       <div className="stack stack-4">
         <h1 className="title">{t("nav.flashcards")}</h1>
+        {band && <p className="hint">{band.title[locale]}</p>}
         <div className="grid-3">
-          {units.map((c) => {
+          {decks.map((c) => {
             const count = cards?.filter((v) => v.deck === c.id).length ?? 0;
             return (
               <button key={c.id} onClick={() => setDeck(c.id)} className="tile">

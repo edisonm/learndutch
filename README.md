@@ -7,10 +7,11 @@ AI tutor.
 
 The course is standalone: it is **not** a companion to any textbook and does
 not reproduce any published course. The curriculum is original and organised
-in three CEFR bands:
+in four CEFR bands:
 
 | Band | Units | Target level |
 | --- | --- | --- |
+| A1 · First steps | 8 | A1 |
 | A1 → A2 | 10 | A2 |
 | A2 → B1 | 10 | B1 |
 | B1 → B2 | 10 | B2 |

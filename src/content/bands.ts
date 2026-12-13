@@ -11,6 +11,21 @@ export type Band = {
 
 export const bands: Band[] = [
   {
+    id: "a0-a1",
+    from: "A1",
+    to: "A1",
+    title: {
+      en: "A1 · First steps",
+      es: "A1 · Primeros pasos",
+      nl: "A1 · Eerste stappen",
+    },
+    description: {
+      en: "Your very first words in Dutch: greetings, numbers, family and everyday phrases.",
+      es: "Tus primeras palabras en neerlandés: saludos, números, familia y frases cotidianas.",
+      nl: "Je allereerste Nederlandse woorden: groeten, getallen, familie en dagelijkse zinnen.",
+    },
+  },
+  {
     id: "a1-a2",
     from: "A1",
     to: "A2",

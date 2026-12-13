@@ -24,6 +24,396 @@ const CHOOSE_SENTENCE: Localized<string> = {
 
 export const lessons: Lesson[] = [
   {
+    id: "a0-a1-01-zijn-hebben",
+    unit: "a0-a1-01",
+    title: {
+      en: "Personal pronouns: zijn and hebben",
+      es: "Pronombres personales: zijn en hebben",
+      nl: "Persoonlijke voornaamwoorden: zijn en hebben",
+    },
+    rules: {
+      en: [
+        "The personal pronouns are: ik (I), jij/je (you), hij (he), zij (she), het (it), wij/we (we), jullie (you plural), zij (they).",
+        "Zijn (to be) is irregular: ik ben, jij bent, hij/zij is, wij/jullie/zij zijn.",
+        "Hebben (to have) gets a -t in the singular: ik heb, jij hebt, hij/zij heeft; the plural is simply hebben: wij hebben.",
+      ],
+      es: [
+        "Los pronombres personales son: ik (yo), jij/je (tú), hij (él), zij (ella), het (ello), wij/we (nosotros), jullie (vosotros), zij (ellos).",
+        "Zijn (ser/estar) es irregular: ik ben, jij bent, hij/zij is, wij/jullie/zij zijn.",
+        "Hebben (tener) recibe una -t en singular: ik heb, jij hebt, hij/zij heeft; el plural es hebben: wij hebben.",
+      ],
+      nl: [
+        "De persoonlijke voornaamwoorden zijn: ik, jij/je, hij, zij, het, wij/we, jullie, zij.",
+        "Zijn is onregelmatig: ik ben, jij bent, hij/zij is, wij/jullie/zij zijn.",
+        "Hebben krijgt in de enkelvoud een -t: ik heb, jij hebt, hij/zij heeft; het meervoud is gewoon hebben: wij hebben.",
+      ],
+    },
+    exercises: [
+      {
+        prompt: "Jij ___ mijn buur.",
+        options: ["bent", "ben"],
+        answer: 0,
+        explanation: {
+          en: "With jij, zijn becomes bent.",
+          es: "Con jij, zijn wordt bent.",
+          nl: "Bij jij wordt zijn bent.",
+        },
+      },
+      {
+        prompt: "Wij ___ een grote tuin.",
+        options: ["hebt", "hebben"],
+        answer: 1,
+        explanation: {
+          en: "With wij (plural), the verb stays hebben; the -t is only for singular subjects.",
+          es: "Con wij (plural), el verbo queda hebben; la -t es solo para singular.",
+          nl: "Bij wij (meervoud) blijft het werkwoord hebben; de -t is alleen voor enkelvoud.",
+        },
+      },
+      {
+        prompt: "Mijn zus ___ een kat.",
+        options: ["heeft", "hebben"],
+        answer: 0,
+        explanation: {
+          en: "Mijn zus is one person (zij), so hebben becomes heeft.",
+          es: "Mijn zus es una persona (zij), así que hebben wordt heeft.",
+          nl: "Mijn zus is één persoon (zij), dus hebben wordt heeft.",
+        },
+      },
+      {
+        prompt: "Zij ___ twee kinderen.",
+        options: ["heeft", "hebben"],
+        answer: 1,
+        explanation: {
+          en: "Zij (they) is plural, so the verb is hebben, not heeft.",
+          es: "Zij (ellos) es plural, así que el verbo es hebben, niet heeft.",
+          nl: "Zij (they) is meervoud, dus het werkwoord is hebben, niet heeft.",
+        },
+      },
+      {
+        prompt: "Ik ___ geen auto.",
+        options: ["heb", "heeft"],
+        answer: 0,
+        explanation: {
+          en: "With ik, hebben stays heb.",
+          es: "Con ik, hebben blijft heb.",
+          nl: "Bij ik blijft hebben heb.",
+        },
+      },
+    ],
+  },
+  {
+    id: "a0-a1-02-vraagwoorden",
+    unit: "a0-a1-02",
+    title: {
+      en: "Question words: wie, wat, waar, hoe",
+      es: "Palabras interrogativas: wie, wat, waar, hoe",
+      nl: "Vraagwoorden: wie, wat, waar, hoe",
+    },
+    rules: {
+      en: [
+        "Question words ask for information: wie (who), wat (what), waar (where), hoe (how), hoe oud (how old), hoe laat (what time).",
+        "A question with a question word keeps the verb in second position: Waar woont jij? Hoe heet je?",
+        "A yes/no question starts with the verb: Woon jij in Amsterdam?",
+      ],
+      es: [
+        "Las palabras interrogativas piden información: wie (quién), wat (qué), waar (dónde), hoe (cómo), hoe oud (cuántos años), hoe laat (qué hora).",
+        "Una pregunta con palabra interrogativa mantiene el verbo en segunda posición: Waar woont jij? Hoe heet je?",
+        "Una pregunta de sí/no empieza con el verbo: Woon jij in Amsterdam?",
+      ],
+      nl: [
+        "Vraagwoorden vragen informatie: wie, wat, waar, hoe, hoe oud, hoe laat.",
+        "Een vraag met een vraagwoord houdt het werkwoord op de tweede plaats: Waar woont jij? Hoe heet je?",
+        "Een ja/nee-vraag begint met het werkwoord: Woon jij in Amsterdam?",
+      ],
+    },
+    exercises: [
+      {
+        prompt: "___ heet jij?",
+        options: ["Hoe", "Wat"],
+        answer: 0,
+        explanation: {
+          en: "Hoe heet jij? is the fixed way to ask someone's name.",
+          es: "Hoe heet jij? es la forma fija de preguntar el nombre de alguien.",
+          nl: "Hoe heet jij? is de vaste manier om naar iemands naam te vragen.",
+        },
+      },
+      {
+        prompt: "___ woont jij?",
+        options: ["Wat", "Waar"],
+        answer: 1,
+        explanation: {
+          en: "Waar asks about a place: waar = where.",
+          es: "Waar pregunta por un lugar: waar = dónde.",
+          nl: "Waar vraagt naar een plek: waar = where.",
+        },
+      },
+      {
+        prompt: "___ oud bent u?",
+        options: ["Hoe", "Wie"],
+        answer: 0,
+        explanation: {
+          en: "Hoe oud bent u? asks about age.",
+          es: "Hoe oud bent u? pregunta por la edad.",
+          nl: "Hoe oud bent u? vraagt naar de leeftijd.",
+        },
+      },
+      {
+        prompt: "___ laat is het?",
+        options: ["Wat", "Hoe"],
+        answer: 1,
+        explanation: {
+          en: "Hoe laat is het? asks the time.",
+          es: "Hoe laat is het? pregunta la hora.",
+          nl: "Hoe laat is het? vraagt naar de tijd.",
+        },
+      },
+      {
+        prompt: "___ is dit?",
+        options: ["Wat", "Hoe"],
+        answer: 0,
+        explanation: {
+          en: "Wat asks about a thing: wat = what.",
+          es: "Wat pregunta por una cosa: wat = qué.",
+          nl: "Wat vraagt naar een ding: wat = what.",
+        },
+      },
+    ],
+  },
+  {
+    id: "a0-a1-05-tegenwoordige-tijd",
+    unit: "a0-a1-05",
+    title: {
+      en: "Present tense: the -t on the verb",
+      es: "Presente: la -t del verbo",
+      nl: "Tegenwoordige tijd: de -t op het werkwoord",
+    },
+    rules: {
+      en: [
+        "With ik, wij, jullie and zij (they) the verb stays in its base form: ik drink, wij kopen.",
+        "With jij/je and hij/zij/het the verb gets a -t: jij drinkt, hij koopt.",
+        "The base form (infinitive) usually ends in -en: drinken → jij drinkt.",
+      ],
+      es: [
+        "Con ik, wij, jullie y zij (ellos) el verbo queda en su forma base: ik drink, wij kopen.",
+        "Con jij/je y hij/zij/het el verbo recibe una -t: jij drinkt, hij koopt.",
+        "La forma base (infinitivo) suele acabar en -en: drinken → jij drinkt.",
+      ],
+      nl: [
+        "Bij ik, wij, jullie en zij (they) blijft het werkwoord in de basisvorm: ik drink, wij kopen.",
+        "Bij jij/je en hij/zij/het krijgt het werkwoord een -t: jij drinkt, hij koopt.",
+        "De basisvorm (infinitief) eindigt meestal op -en: drinken → jij drinkt.",
+      ],
+    },
+    exercises: [
+      {
+        prompt: "Jij ___ water.",
+        options: ["drinkt", "drinken"],
+        answer: 0,
+        explanation: {
+          en: "With jij the verb gets -t: drinken → jij drinkt.",
+          es: "Con jij el verbo recibe -t: drinken → jij drinkt.",
+          nl: "Bij jij krijgt het werkwoord -t: drinken → jij drinkt.",
+        },
+      },
+      {
+        prompt: "Wij ___ brood.",
+        options: ["koopt", "kopen"],
+        answer: 1,
+        explanation: {
+          en: "With wij there is no -t: wij kopen.",
+          es: "Con wij no hay -t: wij kopen.",
+          nl: "Bij wij komt er geen -t: wij kopen.",
+        },
+      },
+      {
+        prompt: "Hij ___ koffie.",
+        options: ["drinkt", "drink"],
+        answer: 0,
+        explanation: {
+          en: "With hij the verb gets -t: hij drinkt.",
+          es: "Con hij el verbo recibe -t: hij drinkt.",
+          nl: "Bij hij krijgt het werkwoord -t: hij drinkt.",
+        },
+      },
+      {
+        prompt: "Ik ___ water.",
+        options: ["drink", "drinkt"],
+        answer: 0,
+        explanation: {
+          en: "With ik there is no -t: ik drink.",
+          es: "Con ik no hay -t: ik drink.",
+          nl: "Bij ik komt er geen -t: ik drink.",
+        },
+      },
+      {
+        prompt: "Wij ___ geen vlees.",
+        options: ["eet", "eten"],
+        answer: 1,
+        explanation: {
+          en: "With wij there is no -t: wij eten.",
+          es: "Con wij no hay -t: wij eten.",
+          nl: "Bij wij komt er geen -t: wij eten.",
+        },
+      },
+    ],
+  },
+  {
+    id: "a0-a1-07-de-en-het",
+    unit: "a0-a1-07",
+    title: {
+      en: "Articles: de and het",
+      es: "Artículos: de en het",
+      nl: "Lidwoorden: de en het",
+    },
+    rules: {
+      en: [
+        "Dutch nouns have a gender: de-words take \"de\" and het-words take \"het\": de tafel, het bed.",
+        "There is no simple rule; learn the article together with the noun: de sleutel, het raam.",
+        "Useful hints: most nouns ending in -er are de-words (de bakker), and small nouns ending in -je or -tje are het-words (het biertje).",
+      ],
+      es: [
+        "Los sustantivos neerlandeses tienen género: las palabras de llevan \"de\" y las het llevan \"het\": de tafel, het bed.",
+        "No hay una regla sencilla; aprende el artículo junto al sustantivo: de sleutel, het raam.",
+        "Pistas útiles: la mayoría de los sustantivos en -er son de (de bakker), y los sustantivos pequeños en -je o -tje son het (het biertje).",
+      ],
+      nl: [
+        "Nederlandse zelfstandige naamwoorden hebben een geslacht: de-woorden krijgen \"de\" en het-woorden krijgen \"het\": de tafel, het bed.",
+        "Er is geen eenvoudige regel; leer het lidwoord bij het zelfstandig naamwoord: de sleutel, het raam.",
+        "Handige tips: woorden op -er zijn meestal de-woorden (de bakker), en kleine woorden op -je of -tje zijn het-woorden (het biertje).",
+      ],
+    },
+    exercises: [
+      {
+        prompt: "___ tafel",
+        options: ["De", "Het"],
+        answer: 0,
+        explanation: {
+          en: "Tafel is a de-word: de tafel.",
+          es: "Tafel lleva de: de tafel.",
+          nl: "Tafel is een de-woord: de tafel.",
+        },
+      },
+      {
+        prompt: "___ raam",
+        options: ["Het", "De"],
+        answer: 0,
+        explanation: {
+          en: "Raam is a het-word: het raam.",
+          es: "Raam lleva het: het raam.",
+          nl: "Raam is een het-woord: het raam.",
+        },
+      },
+      {
+        prompt: "___ bed",
+        options: ["De", "Het"],
+        answer: 1,
+        explanation: {
+          en: "Bed is a het-word: het bed.",
+          es: "Bed lleva het: het bed.",
+          nl: "Bed is een het-woord: het bed.",
+        },
+      },
+      {
+        prompt: "___ sleutel",
+        options: ["Het", "De"],
+        answer: 1,
+        explanation: {
+          en: "Sleutel is a de-word: de sleutel.",
+          es: "Sleutel lleva de: de sleutel.",
+          nl: "Sleutel is een de-woord: de sleutel.",
+        },
+      },
+      {
+        prompt: "___ deur",
+        options: ["De", "Het"],
+        answer: 0,
+        explanation: {
+          en: "Deur is a de-word: de deur.",
+          es: "Deur lleva de: de deur.",
+          nl: "Deur is een de-woord: de deur.",
+        },
+      },
+    ],
+  },
+  {
+    id: "a0-a1-08-vriendelijk-vragen",
+    unit: "a0-a1-08",
+    title: {
+      en: "Asking politely: mag ik…?",
+      es: "Pedir con cortesía: mag ik…?",
+      nl: "Vriendelijk vragen: mag ik…?",
+    },
+    rules: {
+      en: [
+        "To ask for something politely use \"mag ik…?\" (may I…?) or \"Ik wil… graag\" (I would like…): Mag ik een koffie? Ik wil een koffie, graag.",
+        "Add alsjeblieft (please) to make a request friendly: Een brood, alsjeblieft.",
+        "When you refuse something, say \"Nee, dank je.\" (No, thank you.)",
+      ],
+      es: [
+        "Para pedir algo con cortesía usa \"mag ik…?\" (puedo…) o \"Ik wil… graag\" (quiero…): Mag ik een koffie? Ik wil een koffie, graag.",
+        "Añade alsjeblieft (por favor) para pedir de forma amable: Een brood, alsjeblieft.",
+        "Cuando rechaces algo, di: \"Nee, dank je.\" (No, gracias.)",
+      ],
+      nl: [
+        "Om iets vriendelijk te vragen gebruik je \"mag ik…?\" of \"Ik wil… graag\": Mag ik een koffie? Ik wil een koffie, graag.",
+        "Voeg alsjeblieft toe om vriendelijk te vragen: Een brood, alsjeblieft.",
+        "Als je iets weigert, zeg dan: \"Nee, dank je.\"",
+      ],
+    },
+    exercises: [
+      {
+        prompt: "___ ik een koffie?",
+        options: ["Moet", "Mag"],
+        answer: 1,
+        explanation: {
+          en: "Mag ik…? is the polite way to ask for something.",
+          es: "Mag ik…? es la forma cortés de pedir algo.",
+          nl: "Mag ik…? is de vriendelijke manier om iets te vragen.",
+        },
+      },
+      {
+        prompt: "Ik wil een thee, ___.",
+        options: ["sorry", "graag"],
+        answer: 1,
+        explanation: {
+          en: "Ik wil… graag means \"I would like…\".",
+          es: "Ik wil… graag significa \"quiero… (con gusto)\".",
+          nl: "Ik wil… graag betekent \"ik wil graag…\".",
+        },
+      },
+      {
+        prompt: "Een brood, ___!",
+        options: ["alsjeblieft", "pardon"],
+        answer: 0,
+        explanation: {
+          en: "Alsjeblieft makes the request friendly.",
+          es: "Alsjeblieft hace la petición amable.",
+          nl: "Alsjeblieft maakt de vraag vriendelijk.",
+        },
+      },
+      {
+        prompt: "Nee, ___ je.",
+        options: ["dank", "sorry"],
+        answer: 0,
+        explanation: {
+          en: "Nee, dank je. is the polite way to refuse.",
+          es: "Nee, dank je. es la forma cortés de rechazar.",
+          nl: "Nee, dank je. is de vriendelijke manier om iets te weigeren.",
+        },
+      },
+      {
+        prompt: "___ u dat herhalen, alsjeblieft?",
+        options: ["Kunt", "Kunnen"],
+        answer: 0,
+        explanation: {
+          en: "With u the verb is kunt: Kunt u…?",
+          es: "Con u el verbo es kunt: Kunt u…?",
+          nl: "Bij u is het werkwoord kunt: Kunt u…?",
+        },
+      },
+    ],
+  },
+  {
     id: "a1-a2-01-woordvolgorde",
     unit: "a1-a2-01",
     title: {

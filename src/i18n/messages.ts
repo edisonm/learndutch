@@ -17,12 +17,12 @@ const en = {
   "dashboard.practised": "Practised today",
   "dashboard.streak": "Day streak",
   "dashboard.cardsDue": "Cards due",
-  "dashboard.flashcards.text": "Review vocabulary with spaced repetition.",
-  "dashboard.grammar.text": "Short lessons with exercises.",
-  "dashboard.quiz.text": "A mixed set of vocabulary and grammar questions.",
-  "dashboard.writing.text": "Write Dutch and get suggested corrections.",
-  "dashboard.conversation.text": "Chat with a Dutch conversation partner.",
+  "dashboard.progression.title": "Level progression",
+  "dashboard.progression.hint":
+    "Choose the level you are working towards. The whole app follows this choice.",
   "dashboard.backup.text": "Export or import your progress as JSON.",
+  "dashboard.settings.title": "Settings",
+  "dashboard.currentUnit": "Current unit",
 
   "quiz.title": "Daily quiz",
   "quiz.intro": "Ten questions mixing grammar and vocabulary.",
@@ -35,7 +35,6 @@ const en = {
   "quiz.noContent": "This unit has no words or grammar yet. Generate some in Flashcards or Grammar first.",
 
   "nav.verbs": "Verbs",
-  "dashboard.verbs.text": "Practise infinitive, past (imperfectum) and perfect (perfectum) forms.",
   "verbs.title": "Verb tenses",
   "verbs.intro": "Fill in the past tense and the perfect tense for each verb. Perfectum = hulpwerkwoord + voltooid deelwoord.",
   "verbs.infinitive": "Infinitive",
@@ -51,7 +50,6 @@ const en = {
   "verbs.answer": "Correct: {perfectum}",
 
   "nav.prepositions": "Prepositions",
-  "dashboard.prepositions.text": "Fill in the missing preposition in Dutch sentences.",
   "prepositions.title": "Preposition practice",
   "prepositions.intro": "Type the correct preposition to complete each sentence.",
   "prepositions.start": "Start practice",
@@ -82,7 +80,6 @@ const en = {
   "grammar.backToLessons": "Back to lessons",
   "grammar.chooseSentence": "Choose the correct sentence:",
   "nav.reading": "Reading",
-  "dashboard.reading.text": "Read a short unit-themed Dutch text and answer questions about it.",
   "reading.intro": "Read a short Dutch text on this unit's theme, then answer the questions. Generate a new text whenever you like.",
   "reading.generate": "Generate a new text",
   "reading.generating": "Generating…",
@@ -109,7 +106,6 @@ const en = {
   "chat.starter": "Start with: Hoi! Hoe gaat het?",
 
   "nav.listening": "Listening",
-  "dashboard.listening.text": "Listen to Dutch sentences and type what you hear, or pick the meaning of a spoken word.",
   "listening.title": "Listening practice",
   "listening.intro": "Press play to hear a Dutch sentence or word. Use replay as often as you like.",
   "listening.modeDictation": "Dictation",
@@ -131,7 +127,6 @@ const en = {
   "listening.correctAnswer": "Correct answer: {text}",
 
   "nav.speaking": "Speaking",
-  "dashboard.speaking.text": "Say Dutch sentences and words out loud and check whether the browser heard them right.",
   "speaking.title": "Speaking practice",
   "speaking.intro": "Listen to the model, then say it yourself. Chrome listens through your microphone. You can retry as often as you like.",
   "speaking.modeSentence": "Repeat sentences",
@@ -268,12 +263,12 @@ const es: Messages = {
   "dashboard.practised": "Practicado hoy",
   "dashboard.streak": "Racha de días",
   "dashboard.cardsDue": "Tarjetas pendientes",
-  "dashboard.flashcards.text": "Repasa vocabulario con repetición espaciada.",
-  "dashboard.grammar.text": "Lecciones cortas con ejercicios.",
-  "dashboard.quiz.text": "Un conjunto mixto de preguntas de vocabulario y gramática.",
-  "dashboard.writing.text": "Escribe en neerlandés y recibe correcciones sugeridas.",
-  "dashboard.conversation.text": "Chatea con un compañero de conversación neerlandés.",
+  "dashboard.progression.title": "Progresión de nivel",
+  "dashboard.progression.hint":
+    "Elige el nivel hacia el que trabajas. Toda la aplicación sigue esta elección.",
   "dashboard.backup.text": "Exporta o importa tu progreso como JSON.",
+  "dashboard.settings.title": "Configuración",
+  "dashboard.currentUnit": "Unidad actual",
 
   "quiz.title": "Quiz diario",
   "quiz.intro": "Diez preguntas que mezclan gramática y vocabulario.",
@@ -286,7 +281,6 @@ const es: Messages = {
   "quiz.noContent": "Esta unidad aún no tiene palabras ni gramática. Genera algo en Tarjetas o Gramática primero.",
 
   "nav.verbs": "Verbos",
-  "dashboard.verbs.text": "Practica el infinitivo, el imperfectum y el perfectum.",
   "verbs.title": "Tiempos verbales",
   "verbs.intro": "Completa el pretérito (imperfectum) y el pretérito perfecto (perfectum) de cada verbo. Perfectum = verbo auxiliar + participio.",
   "verbs.infinitive": "Infinitivo",
@@ -302,7 +296,6 @@ const es: Messages = {
   "verbs.answer": "Correcto: {perfectum}",
 
   "nav.prepositions": "Preposiciones",
-  "dashboard.prepositions.text": "Completa la preposición que falta en frases neerlandesas.",
   "prepositions.title": "Práctica de preposiciones",
   "prepositions.intro": "Escribe la preposición correcta para completar cada frase.",
   "prepositions.start": "Empezar práctica",
@@ -333,7 +326,6 @@ const es: Messages = {
   "grammar.backToLessons": "Volver a las lecciones",
   "grammar.chooseSentence": "Elige la oración correcta:",
   "nav.reading": "Lectura",
-  "dashboard.reading.text": "Lee un texto corto en neerlandés sobre el tema de la unidad y responde preguntas.",
   "reading.intro": "Lee un texto corto en neerlandés sobre el tema de esta unidad y responde las preguntas. Genera un texto nuevo cuando quieras.",
   "reading.generate": "Generar un texto nuevo",
   "reading.generating": "Generando…",
@@ -360,7 +352,6 @@ const es: Messages = {
   "chat.starter": "Empieza con: Hoi! Hoe gaat het?",
 
   "nav.listening": "Escucha",
-  "dashboard.listening.text": "Escucha frases en neerlandés y escribe lo que oyes, o elige el significado de una palabra hablada.",
   "listening.title": "Práctica de escucha",
   "listening.intro": "Pulsa reproducir para oír una frase o palabra en neerlandés. Repite cuantas veces quieras.",
   "listening.modeDictation": "Dictado",
@@ -382,7 +373,6 @@ const es: Messages = {
   "listening.correctAnswer": "Respuesta correcta: {text}",
 
   "nav.speaking": "Hablar",
-  "dashboard.speaking.text": "Di frases y palabras en neerlandés en voz alta y comprueba si el navegador las entendió bien.",
   "speaking.title": "Práctica de habla",
   "speaking.intro": "Escucha el modelo y luego dilo tú. Chrome escucha a través de tu micrófono. Puedes reintentarlo cuantas veces quieras.",
   "speaking.modeSentence": "Repetir frases",
@@ -515,12 +505,12 @@ const nl: Messages = {
   "dashboard.practised": "Vandaag geoefend",
   "dashboard.streak": "Dagenreeks",
   "dashboard.cardsDue": "Kaarten te herhalen",
-  "dashboard.flashcards.text": "Herhaal woordenschat met spaced repetition.",
-  "dashboard.grammar.text": "Korte lessen met oefeningen.",
-  "dashboard.quiz.text": "Een gemengde set vragen over woordenschat en grammatica.",
-  "dashboard.writing.text": "Schrijf Nederlands en krijg voorgestelde correcties.",
-  "dashboard.conversation.text": "Chat met een Nederlandse gesprekspartner.",
+  "dashboard.progression.title": "Niveauvoortgang",
+  "dashboard.progression.hint":
+    "Kies het niveau waarnaar je streeft. De hele app volgt deze keuze.",
   "dashboard.backup.text": "Exporteer of importeer je voortgang als JSON.",
+  "dashboard.settings.title": "Instellingen",
+  "dashboard.currentUnit": "Huidige unit",
 
   "quiz.title": "Dagelijkse quiz",
   "quiz.intro": "Tien vragen over grammatica en woordenschat.",
@@ -533,7 +523,6 @@ const nl: Messages = {
   "quiz.noContent": "Deze unit heeft nog geen woorden of grammatica. Genereer eerst iets bij Flashcards of Grammatica.",
 
   "nav.verbs": "Werkwoorden",
-  "dashboard.verbs.text": "Oefen infinitief, imperfectum en perfectum.",
   "verbs.title": "Werkwoordstijden",
   "verbs.intro": "Vul het imperfectum en het perfectum in van elk werkwoord. Perfectum = hulpwerkwoord + voltooid deelwoord.",
   "verbs.infinitive": "Infinitief",
@@ -549,7 +538,6 @@ const nl: Messages = {
   "verbs.answer": "Juist: {perfectum}",
 
   "nav.prepositions": "Voorzetsels",
-  "dashboard.prepositions.text": "Vul het ontbrekende voorzetsel in in Nederlandse zinnen.",
   "prepositions.title": "Voorzetseloefening",
   "prepositions.intro": "Typ het juiste voorzetsel om elke zin af te maken.",
   "prepositions.start": "Start oefening",
@@ -580,7 +568,6 @@ const nl: Messages = {
   "grammar.backToLessons": "Terug naar lessen",
   "grammar.chooseSentence": "Kies de juiste zin:",
   "nav.reading": "Lezen",
-  "dashboard.reading.text": "Lees een kort Nederlands tekstje over het thema van de unit en beantwoord vragen.",
   "reading.intro": "Lees een kort Nederlands tekstje over het thema van deze unit en beantwoord de vragen. Genereer een nieuw tekstje wanneer je wilt.",
   "reading.generate": "Genereer een nieuw tekstje",
   "reading.generating": "Genereren…",
@@ -607,7 +594,6 @@ const nl: Messages = {
   "chat.starter": "Begin met: Hoi! Hoe gaat het?",
 
   "nav.listening": "Luisteren",
-  "dashboard.listening.text": "Luister naar Nederlandse zinnen en typ wat je hoort, of kies de betekenis van een gesproken woord.",
   "listening.title": "Luisteroefening",
   "listening.intro": "Druk op afspelen om een Nederlandse zin of woord te horen. Herhaal zo vaak je wilt.",
   "listening.modeDictation": "Dictee",
@@ -629,7 +615,6 @@ const nl: Messages = {
   "listening.correctAnswer": "Juist antwoord: {text}",
 
   "nav.speaking": "Spreken",
-  "dashboard.speaking.text": "Zeg Nederlandse zinnen en woorden hardop en controleer of de browser ze goed heeft gehoord.",
   "speaking.title": "Spreekoefening",
   "speaking.intro": "Luister naar het voorbeeld en zeg het daarna zelf. Chrome luistert via je microfoon. Je kunt zo vaak opnieuw proberen als je wilt.",
   "speaking.modeSentence": "Zinnen herhalen",

@@ -1,7 +1,7 @@
 import type { Localized } from "@/i18n/locales";
 
-/** The three progression bands shown in the course picker. */
-export type BandId = "a1-a2" | "a2-b1" | "b1-b2";
+/** The progression bands shown in the course picker. */
+export type BandId = "a0-a1" | "a1-a2" | "a2-b1" | "b1-b2";
 
 export type CefrLevel = "A1" | "A2" | "B1" | "B2";
 

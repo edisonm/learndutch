@@ -17,6 +17,104 @@ export type VocabCard = {
 };
 
 export const vocab: VocabCard[] = [
+  // ── A1 · First steps · Hello! ────────────────────────────────────────────
+  { id: "first-hallo", deck: "a0-a1-01", nl: "hallo", gloss: { en: "hello", es: "hola", nl: "groet als je iemand ontmoet" }, example: "Hallo, ik ben Maria." },
+  { id: "first-dag", deck: "a0-a1-01", nl: "dag", gloss: { en: "hi / bye", es: "hola / adiós", nl: "korte, informele groet" }, example: "Dag! Tot later." },
+  { id: "first-totziens", deck: "a0-a1-01", nl: "tot ziens", gloss: { en: "goodbye", es: "hasta luego", nl: "groet als je weggaat" }, example: "Tot ziens, tot morgen!" },
+  { id: "first-naam", deck: "a0-a1-01", nl: "de naam", gloss: { en: "name", es: "el nombre", nl: "hoe iemand heet" }, example: "Mijn naam is Luis." },
+  { id: "first-heten", deck: "a0-a1-01", nl: "heten", gloss: { en: "to be called", es: "llamarse", nl: "een naam hebben" }, example: "Hoe heet jij?" },
+  { id: "first-ja", deck: "a0-a1-01", nl: "ja", gloss: { en: "yes", es: "sí", nl: "niet nee" }, example: "Ja, dat klopt." },
+  { id: "first-nee", deck: "a0-a1-01", nl: "nee", gloss: { en: "no", es: "no", nl: "niet ja" }, example: "Nee, dank je." },
+  { id: "first-dankje", deck: "a0-a1-01", nl: "dank je", gloss: { en: "thank you", es: "gracias", nl: "wat je zegt als iemand je geholpen heeft" }, example: "Dank je wel!" },
+  { id: "first-alsjeblieft", deck: "a0-a1-01", nl: "alsjeblieft", gloss: { en: "please", es: "por favor", nl: "om iets vriendelijk te vragen" }, example: "Ik wil een koffie, alsjeblieft." },
+  { id: "first-sorry", deck: "a0-a1-01", nl: "sorry", gloss: { en: "sorry", es: "lo siento", nl: "wat je zegt als je een fout maakt" }, example: "Sorry, ik ben te laat." },
+
+  // ── A1 · First steps · Numbers and letters ───────────────────────────────
+  { id: "count-nul", deck: "a0-a1-02", nl: "nul", gloss: { en: "zero", es: "cero", nl: "het getal zonder iets" } },
+  { id: "count-twee", deck: "a0-a1-02", nl: "twee", gloss: { en: "two", es: "dos", nl: "het getal 2" }, example: "Ik heb twee kinderen." },
+  { id: "count-vijf", deck: "a0-a1-02", nl: "vijf", gloss: { en: "five", es: "cinco", nl: "het getal 5" } },
+  { id: "count-tien", deck: "a0-a1-02", nl: "tien", gloss: { en: "ten", es: "diez", nl: "het getal 10" }, example: "Het is tien uur." },
+  { id: "count-getal", deck: "a0-a1-02", nl: "het getal", gloss: { en: "number", es: "el número", nl: "een cijfer, zoals 3 of 12" } },
+  { id: "count-hoeoud", deck: "a0-a1-02", nl: "hoe oud", gloss: { en: "how old", es: "cuántos años", nl: "naar de leeftijd vragen" }, example: "Hoe oud bent u?" },
+  { id: "count-telefoonnummer", deck: "a0-a1-02", nl: "het telefoonnummer", gloss: { en: "phone number", es: "el número de teléfono", nl: "cijfers waarmee je iemand belt" }, example: "Wat is je telefoonnummer?" },
+  { id: "count-letter", deck: "a0-a1-02", nl: "de letter", gloss: { en: "letter", es: "la letra", nl: "een teken van het alfabet, zoals A of b" } },
+  { id: "count-spellen", deck: "a0-a1-02", nl: "spellen", gloss: { en: "to spell", es: "deletrear", nl: "een woord letter voor letter zeggen" }, example: "Kun je dat spellen?" },
+  { id: "count-mijn", deck: "a0-a1-02", nl: "mijn", gloss: { en: "my", es: "mi", nl: "van mij" }, example: "Mijn naam is Ali." },
+
+  // ── A1 · First steps · Family and people ─────────────────────────────────
+  { id: "family-vader", deck: "a0-a1-03", nl: "de vader", gloss: { en: "father / dad", es: "el padre", nl: "een man die vader van iemand is" }, example: "Mijn vader woont in Spanje." },
+  { id: "family-moeder", deck: "a0-a1-03", nl: "de moeder", gloss: { en: "mother / mom", es: "la madre", nl: "een vrouw die moeder van iemand is" } },
+  { id: "family-zoon", deck: "a0-a1-03", nl: "de zoon", gloss: { en: "son", es: "el hijo", nl: "een jongen of man die kind van iemand is" } },
+  { id: "family-dochter", deck: "a0-a1-03", nl: "de dochter", gloss: { en: "daughter", es: "la hija", nl: "een meisje of vrouw die kind van iemand is" } },
+  { id: "family-broer", deck: "a0-a1-03", nl: "de broer", gloss: { en: "brother", es: "el hermano", nl: "een man of jongen met hetzelfde ouderpaar als jij" }, example: "Mijn broer is ouder dan ik." },
+  { id: "family-zus", deck: "a0-a1-03", nl: "de zus", gloss: { en: "sister", es: "la hermana", nl: "een vrouw of meisje met hetzelfde ouderpaar als jij" } },
+  { id: "family-kind", deck: "a0-a1-03", nl: "het kind", gloss: { en: "child", es: "el niño / la niña", nl: "een jong mens" }, example: "Het kind speelt in de tuin." },
+  { id: "family-man", deck: "a0-a1-03", nl: "de man", gloss: { en: "man / husband", es: "el hombre / el marido", nl: "een volwassen man" }, example: "Dat is mijn man." },
+  { id: "family-vrouw", deck: "a0-a1-03", nl: "de vrouw", gloss: { en: "woman / wife", es: "la mujer", nl: "een volwassen vrouw" }, example: "Mijn vrouw werkt op een school." },
+  { id: "family-gezin", deck: "a0-a1-03", nl: "het gezin", gloss: { en: "family (the people at home)", es: "la familia", nl: "de mensen die samen in een huis wonen" } },
+
+  // ── A1 · First steps · Days, colours and time ────────────────────────────
+  { id: "day-maandag", deck: "a0-a1-04", nl: "maandag", gloss: { en: "Monday", es: "el lunes", nl: "de eerste dag van de week" }, example: "Vandaag is het maandag." },
+  { id: "day-zaterdag", deck: "a0-a1-04", nl: "zaterdag", gloss: { en: "Saturday", es: "el sábado", nl: "de dag voor zondag" } },
+  { id: "day-dag", deck: "a0-a1-04", nl: "de dag", gloss: { en: "day", es: "el día", nl: "de tijd tussen zonsopgang en zonsondergang" }, example: "Het is een mooie dag." },
+  { id: "day-vandaag", deck: "a0-a1-04", nl: "vandaag", gloss: { en: "today", es: "hoy", nl: "deze dag" }, example: "Vandaag regent het." },
+  { id: "day-morgen", deck: "a0-a1-04", nl: "morgen", gloss: { en: "tomorrow", es: "mañana", nl: "de dag na vandaag" }, example: "Morgen werk ik." },
+  { id: "day-rood", deck: "a0-a1-04", nl: "rood", gloss: { en: "red", es: "rojo", nl: "de kleur van een tomaat" }, example: "De auto is rood." },
+  { id: "day-blauw", deck: "a0-a1-04", nl: "blauw", gloss: { en: "blue", es: "azul", nl: "de kleur van de lucht" } },
+  { id: "day-groen", deck: "a0-a1-04", nl: "groen", gloss: { en: "green", es: "verde", nl: "de kleur van gras" } },
+  { id: "day-uur", deck: "a0-a1-04", nl: "het uur", gloss: { en: "hour / o'clock", es: "la hora", nl: "een tijdseenheid; ook: hoe laat het is" }, example: "Het is één uur." },
+  { id: "day-hoelaat", deck: "a0-a1-04", nl: "hoe laat", gloss: { en: "what time", es: "qué hora", nl: "naar de tijd vragen" }, example: "Hoe laat is het?" },
+
+  // ── A1 · First steps · Food and drink ────────────────────────────────────
+  { id: "taste-brood", deck: "a0-a1-05", nl: "het brood", gloss: { en: "bread", es: "el pan", nl: "voedsel dat je bij de bakker koopt" }, example: "Ik koop brood bij de bakker." },
+  { id: "taste-water", deck: "a0-a1-05", nl: "het water", gloss: { en: "water", es: "el agua", nl: "heldere drank" }, example: "Ik drink water." },
+  { id: "taste-koffie", deck: "a0-a1-05", nl: "de koffie", gloss: { en: "coffee", es: "el café", nl: "donkere drank die veel mensen drinken" }, example: "Ik wil een koffie, alsjeblieft." },
+  { id: "taste-thee", deck: "a0-a1-05", nl: "de thee", gloss: { en: "tea", es: "el té", nl: "drank met heet water en theebladeren" } },
+  { id: "taste-melk", deck: "a0-a1-05", nl: "de melk", gloss: { en: "milk", es: "la leche", nl: "witte drank van de koe" } },
+  { id: "taste-appel", deck: "a0-a1-05", nl: "de appel", gloss: { en: "apple", es: "la manzana", nl: "rond fruit, rood of groen" }, example: "Een appel, alsjeblieft." },
+  { id: "taste-banaan", deck: "a0-a1-05", nl: "de banaan", gloss: { en: "banana", es: "el plátano", nl: "geel fruit" } },
+  { id: "taste-ei", deck: "a0-a1-05", nl: "het ei", gloss: { en: "egg", es: "el huevo", nl: "wat een kip legt; je kunt het eten" } },
+  { id: "taste-lekker", deck: "a0-a1-05", nl: "lekker", gloss: { en: "tasty", es: "rico", nl: "wat goed smaakt" }, example: "De soep is lekker." },
+  { id: "taste-drinken", deck: "a0-a1-05", nl: "drinken", gloss: { en: "to drink", es: "beber", nl: "een drank naar binnen nemen" }, example: "Wil je water of thee?" },
+  { id: "taste-eten", deck: "a0-a1-05", nl: "eten", gloss: { en: "to eat", es: "comer", nl: "voedsel naar binnen nemen" } },
+  { id: "taste-graag", deck: "a0-a1-05", nl: "graag", gloss: { en: "gladly (to make a request friendly)", es: "con gusto / por favor", nl: "om iets vriendelijk te vragen" }, example: "Ik wil een thee, graag." },
+
+  // ── A1 · First steps · At the shop ───────────────────────────────────────
+  { id: "store-winkel", deck: "a0-a1-06", nl: "de winkel", gloss: { en: "shop / store", es: "la tienda", nl: "plek waar je dingen koopt" }, example: "De winkel is open van negen tot zes." },
+  { id: "store-markt", deck: "a0-a1-06", nl: "de markt", gloss: { en: "market", es: "el mercado", nl: "plek waar op bepaalde dagen eten en andere dingen verkocht worden" } },
+  { id: "store-geld", deck: "a0-a1-06", nl: "het geld", gloss: { en: "money", es: "el dinero", nl: "metaal en papier om dingen voor te betalen" }, example: "Ik heb geen geld bij me." },
+  { id: "store-duur", deck: "a0-a1-06", nl: "duur", gloss: { en: "expensive", es: "caro", nl: "waarvan je veel geld moet betalen" }, example: "Die jas is te duur." },
+  { id: "store-goedkoop", deck: "a0-a1-06", nl: "goedkoop", gloss: { en: "cheap", es: "barato", nl: "waarvan je weinig geld hoeft te betalen" } },
+  { id: "store-kopen", deck: "a0-a1-06", nl: "kopen", gloss: { en: "to buy", es: "comprar", nl: "iets met geld krijgen" }, example: "Ik koop een brood." },
+  { id: "store-betalen", deck: "a0-a1-06", nl: "betalen", gloss: { en: "to pay", es: "pagar", nl: "geld geven voor iets" }, example: "Waar kan ik betalen?" },
+  { id: "store-kassa", deck: "a0-a1-06", nl: "de kassa", gloss: { en: "checkout / till", es: "la caja", nl: "plek in de winkel waar je betaalt" } },
+  { id: "store-boodschappen", deck: "a0-a1-06", nl: "de boodschappen", gloss: { en: "groceries", es: "las compras", nl: "dingen die je voor het huis koopt" }, example: "Ik doe elke zaterdag de boodschappen." },
+  { id: "store-bon", deck: "a0-a1-06", nl: "de bon", gloss: { en: "receipt", es: "el recibo", nl: "papier dat bewijst dat je betaald hebt" }, example: "Wil je de bon?" },
+
+  // ── A1 · First steps · Home and things ───────────────────────────────────
+  { id: "home-huis", deck: "a0-a1-07", nl: "het huis", gloss: { en: "house", es: "la casa", nl: "gebouw waar mensen in wonen" }, example: "Mijn huis is klein." },
+  { id: "home-kamer", deck: "a0-a1-07", nl: "de kamer", gloss: { en: "room", es: "la habitación", nl: "een deel van een huis met eigen muren" } },
+  { id: "home-tafel", deck: "a0-a1-07", nl: "de tafel", gloss: { en: "table", es: "la mesa", nl: "meubel met een vlakke bovenkant waarop je dingen zet" }, example: "Het eten staat op de tafel." },
+  { id: "home-bed", deck: "a0-a1-07", nl: "het bed", gloss: { en: "bed", es: "la cama", nl: "meubel om te slapen" } },
+  { id: "home-stoel", deck: "a0-a1-07", nl: "de stoel", gloss: { en: "chair", es: "la silla", nl: "meubel om op te zitten" } },
+  { id: "home-raam", deck: "a0-a1-07", nl: "het raam", gloss: { en: "window", es: "la ventana", nl: "openening in een muur met glas" }, example: "Het raam is open." },
+  { id: "home-deur", deck: "a0-a1-07", nl: "de deur", gloss: { en: "door", es: "la puerta", nl: "je gaat door de deur naar binnen of naar buiten" } },
+  { id: "home-sleutel", deck: "a0-a1-07", nl: "de sleutel", gloss: { en: "key", es: "la llave", nl: "dingen om een slot mee open te maken" }, example: "Ik zoek mijn sleutels." },
+  { id: "home-zoeken", deck: "a0-a1-07", nl: "zoeken", gloss: { en: "to look for", es: "buscar", nl: "proberen iets te vinden" }, example: "Ik zoek mijn tas." },
+  { id: "home-daar", deck: "a0-a1-07", nl: "daar", gloss: { en: "there", es: "allí", nl: "op de plek die niet dichtbij is" }, example: "Mijn tas is daar." },
+
+  // ── A1 · First steps · Polite phrases ────────────────────────────────────
+  { id: "polite-pardon", deck: "a0-a1-08", nl: "pardon", gloss: { en: "excuse me / sorry", es: "perdón", nl: "om aandacht te vragen of om iets niet begrepen te hebben" }, example: "Pardon, kunt u dat herhalen?" },
+  { id: "polite-danku", deck: "a0-a1-08", nl: "dank u wel", gloss: { en: "thank you very much (formal)", es: "muchas gracias (formal)", nl: "zeer beleefd bedanken" }, example: "Dank u wel, tot ziens!" },
+  { id: "polite-magik", deck: "a0-a1-08", nl: "mag ik", gloss: { en: "may I", es: "puedo (permiso)", nl: "om iets vriendelijk te vragen" }, example: "Mag ik een koffie?" },
+  { id: "polite-vragen", deck: "a0-a1-08", nl: "vragen", gloss: { en: "to ask", es: "preguntar", nl: "iets willen weten" }, example: "Mag ik een vraag stellen?" },
+  { id: "polite-praten", deck: "a0-a1-08", nl: "praten", gloss: { en: "to talk", es: "hablar / conversar", nl: "iets zeggen en horen met iemand" }, example: "Wij praten Nederlands." },
+  { id: "polite-luisteren", deck: "a0-a1-08", nl: "luisteren", gloss: { en: "to listen", es: "escuchar", nl: "aandacht geven aan wat je hoort" }, example: "Ik luister naar de leraar." },
+  { id: "polite-herhalen", deck: "a0-a1-08", nl: "herhalen", gloss: { en: "to repeat", es: "repetir", nl: "nog een keer zeggen" }, example: "Kunt u dat herhalen, alsjeblieft?" },
+  { id: "polite-langzaam", deck: "a0-a1-08", nl: "langzaam", gloss: { en: "slow", es: "lento", nl: "niet snel" }, example: "Spreek alsjeblieft langzaam." },
+  { id: "polite-totsnel", deck: "a0-a1-08", nl: "tot snel", gloss: { en: "see you soon", es: "hasta pronto", nl: "groet als je iemand binnenkort weer ziet" } },
+  { id: "polite-nederlands", deck: "a0-a1-08", nl: "het Nederlands", gloss: { en: "Dutch (the language)", es: "el neerlandés", nl: "de taal die in Nederland en België gesproken wordt" }, example: "Ik spreek een beetje Nederlands." },
+
   // ── A1 → A2 · Hello! ─────────────────────────────────────────────────────
   { id: "hello-hallo", deck: "a1-a2-01", nl: "hallo", gloss: { en: "hello", es: "hola", nl: "groet die je zegt als je iemand ontmoet" }, example: "Hallo, ik ben Maria." },
   { id: "hello-goedemorgen", deck: "a1-a2-01", nl: "goedemorgen", gloss: { en: "good morning", es: "buenos días", nl: "groet in de ochtend" }, example: "Goedemorgen, mevrouw De Vries." },

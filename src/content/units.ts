@@ -11,22 +11,208 @@ const loc = (en: string, es: string, nl: string): Localized<string> => ({ en, es
  * stored progress as long as ids stay stable.
  */
 export const units: Unit[] = [
+  // ── A1 · First steps ─────────────────────────────────────────────────────
+  {
+    id: "a0-a1-01",
+    band: "a0-a1",
+    level: "A1",
+    number: 1,
+    title: loc("Hello!", "¡Hola!", "Hallo!"),
+    summary: loc(
+      "Greet people, say your name and ask how someone is.",
+      "Saluda a la gente, di tu nombre y pregunta cómo está alguien.",
+      "Groet mensen, zeg je naam en vraag hoe het met iemand gaat.",
+    ),
+    canDo: [
+      loc("Greet someone and say goodbye.", "Saluda a alguien y despídete.", "Groet iemand en zeg tot ziens."),
+      loc("Say your name and ask for someone's name.", "Di tu nombre y pregunta el nombre de alguien.", "Zeg je naam en vraag naar iemands naam."),
+      loc("Ask how someone is and answer simply.", "Pregunta cómo está alguien y responde de forma sencilla.", "Vraag hoe het met iemand gaat en antwoord eenvoudig."),
+    ],
+    grammar: ["Persoonlijke voornaamwoorden", "Zijn en hebben", "Hoofdzin en vraag"],
+    situations: [
+      "Meeting a new neighbour for the first time",
+      "A first day at a Dutch language class",
+      "Saying goodbye to a colleague",
+    ],
+  },
+  {
+    id: "a0-a1-02",
+    band: "a0-a1",
+    level: "A1",
+    number: 2,
+    title: loc("Numbers and letters", "Números y letras", "Getallen en letters"),
+    summary: loc(
+      "Count, give your phone number and spell your name.",
+      "Cuenta, di tu número de teléfono y deletrea tu nombre.",
+      "Tel af, geef je telefoonnummer en spell je naam.",
+    ),
+    canDo: [
+      loc("Count from zero to twenty.", "Cuenta de cero a veinte.", "Tel van nul tot twintig."),
+      loc("Give your phone number.", "Di tu número de teléfono.", "Geef je telefoonnummer."),
+      loc("Spell your name letter by letter.", "Deletrea tu nombre letra por letra.", "Spell je naam letter voor letter."),
+    ],
+    grammar: ["Getallen en telefoonnummers", "Vraagwoorden: wie, wat, hoe", "Spellen"],
+    situations: [
+      "Giving your phone number at the doctor's office",
+      "Spelling your name at the town hall",
+      "Reading a house number on an envelope",
+    ],
+  },
+  {
+    id: "a0-a1-03",
+    band: "a0-a1",
+    level: "A1",
+    number: 3,
+    title: loc("Family and people", "Familia y personas", "Familie en mensen"),
+    summary: loc(
+      "Talk about your family and describe the people around you.",
+      "Habla de tu familia y describe a las personas a tu alrededor.",
+      "Vertel over je familie en beschrijf de mensen om je heen.",
+    ),
+    canDo: [
+      loc("Name the members of your family.", "Nombra a los miembros de tu familia.", "Noem de leden van je familie."),
+      loc("Say who someone is in your family.", "Di quién es alguien en tu familia.", "Zeg wie iemand in je familie is."),
+      loc("Describe a person in one simple sentence.", "Describe a una persona en una frase sencilla.", "Beschrijf iemand in één eenvoudige zin."),
+    ],
+    grammar: ["Bezittelijke voornaamwoorden: mijn, zijn, haar", "De en het", "Meervoud: -en, -s"],
+    situations: [
+      "Showing photos of your family to a friend",
+      "Meeting your partner's parents",
+      "Talking about children at school pickup",
+    ],
+  },
+  {
+    id: "a0-a1-04",
+    band: "a0-a1",
+    level: "A1",
+    number: 4,
+    title: loc("Days, colours and time", "Días, colores y hora", "Dagen, kleuren en tijd"),
+    summary: loc(
+      "Say which day it is, name colours and tell simple times.",
+      "Di qué día es, nombra colores y da horas sencillas.",
+      "Zeg welke dag het is, noem kleuren en vertel eenvoudige tijden.",
+    ),
+    canDo: [
+      loc("Name the days of the week.", "Nombra los días de la semana.", "Noem de dagen van de week."),
+      loc("Say what day it is today.", "Di qué día es hoy.", "Zeg welke dag het vandaag is."),
+      loc("Tell a simple time.", "Da una hora sencilla.", "Vertel een eenvoudige tijd."),
+    ],
+    grammar: ["De dagen van de week", "Teltijden", "Kleurnamen"],
+    situations: [
+      "Making an appointment with the doctor",
+      "Choosing clothes by colour in a shop",
+      "Asking what time a lesson starts",
+    ],
+  },
+  {
+    id: "a0-a1-05",
+    band: "a0-a1",
+    level: "A1",
+    number: 5,
+    title: loc("Food and drink", "Comida y bebida", "Eten en drinken"),
+    summary: loc(
+      "Name common foods and drinks and say what you like.",
+      "Nombra alimentos y bebidas comunes y di lo que te gusta.",
+      "Noem gangbaar eten en drinken en zeg wat je lekker vindt.",
+    ),
+    canDo: [
+      loc("Name common foods and drinks.", "Nombra alimentos y bebidas comunes.", "Noem gangbaar eten en drinken."),
+      loc("Order something simply in a café.", "Pide algo sencillamente en un café.", "Bestel iets eenvoudig in een café."),
+      loc("Say what you like and what you dislike.", "Di lo que te gusta y lo que no.", "Zeg wat je lekker vindt en wat niet."),
+    ],
+    grammar: ["Tegenwoordige tijd: -t op het werkwoord", "Graag en alsjeblieft", "En en of"],
+    situations: [
+      "Buying bread at the bakery",
+      "Ordering a coffee with a friend",
+      "Choosing a snack for a picnic",
+    ],
+  },
+  {
+    id: "a0-a1-06",
+    band: "a0-a1",
+    level: "A1",
+    number: 6,
+    title: loc("At the shop", "En la tienda", "In de winkel"),
+    summary: loc(
+      "Buy everyday items, ask prices and pay.",
+      "Compra artículos cotidianos, pregunta precios y paga.",
+      "Koop dagelijkse dingen, vraag naar prijzen en betaal.",
+    ),
+    canDo: [
+      loc("Ask for an item and its price.", "Pide un artículo y su precio.", "Vraag naar een artikel en de prijs."),
+      loc("Understand simple shop phrases.", "Entiende frases sencillas de tienda.", "Begrijp eenvoudige winkelzinnen."),
+      loc("Pay and ask for a receipt.", "Paga y pide un recibo.", "Betaal en vraag een bon."),
+    ],
+    grammar: ["Prijzen en geld", "Vragen: wat kost…?", "Kopen en betalen"],
+    situations: [
+      "Buying vegetables at the market",
+      "Asking for milk at the supermarket",
+      "Paying at the checkout",
+    ],
+  },
+  {
+    id: "a0-a1-07",
+    band: "a0-a1",
+    level: "A1",
+    number: 7,
+    title: loc("Home and things", "Casa y objetos", "Huis en dingen"),
+    summary: loc(
+      "Name things at home and say where they are.",
+      "Nombra objetos de la casa y di dónde están.",
+      "Noem dingen in huis en zeg waar ze zijn.",
+    ),
+    canDo: [
+      loc("Name common objects at home.", "Nombra objetos comunes de la casa.", "Noem gangbare dingen in huis."),
+      loc("Point at something and name it.", "Señala algo y nómbralo.", "Wijs naar iets en noem het."),
+      loc("Say where something is.", "Di dónde está algo.", "Zeg waar iets is."),
+    ],
+    grammar: ["De en het bij huisraad", "Hier en daar", "Werkwoorden: zijn en staan"],
+    situations: [
+      "Looking for the keys before leaving",
+      "Packing a suitcase for a trip",
+      "Describing a missing item to a friend",
+    ],
+  },
+  {
+    id: "a0-a1-08",
+    band: "a0-a1",
+    level: "A1",
+    number: 8,
+    title: loc("Polite phrases", "Frases de cortesía", "Vriendelijke zinnen"),
+    summary: loc(
+      "Use everyday polite phrases to ask for things and be kind.",
+      "Usa frases cotidianas de cortesía para pedir cosas y ser amable.",
+      "Gebruik dagelijkse vriendelijke zinnen om dingen te vragen en vriendelijk te zijn.",
+    ),
+    canDo: [
+      loc("Use please, thank you and excuse me.", "Usa por favor, gracias y perdón.", "Gebruik alsjeblieft, dank je en pardon."),
+      loc("Ask for something politely.", "Pide algo de forma cortés.", "Vraag iets op een vriendelijke manier."),
+      loc("Understand simple polite questions like “May I…?”.", "Entiende preguntas corteses sencillas como “¿Puedo…?”.", "Begrijp eenvoudige beleefde vragen als “Mag ik…?”."),
+    ],
+    grammar: ["Vragen: mag ik…?", "U en je", "Dank en verontschuldigingen"],
+    situations: [
+      "Asking a passer-by to repeat something",
+      "Thanking the bus driver",
+      "Ordering water in a restaurant",
+    ],
+  },
+
   // ── A1 → A2 ──────────────────────────────────────────────────────────────
   {
     id: "a1-a2-01",
     band: "a1-a2",
     level: "A2",
     number: 1,
-    title: loc("Hello!", "¡Hola!", "Hallo!"),
+    title: loc("Introductions", "Presentaciones", "Kennismaken"),
     summary: loc(
-      "Greet people, introduce yourself and ask simple personal questions.",
-      "Saluda, preséntate y haz preguntas personales sencillas.",
-      "Groet mensen, stel jezelf voor en stel eenvoudige persoonlijke vragen.",
+      "Introduce yourself, say where you come from and ask simple personal questions.",
+      "Preséntate, di de dónde vienes y haz preguntas personales sencillas.",
+      "Stel jezelf voor, zeg waar je vandaan komt en stel eenvoudige persoonlijke vragen.",
     ),
     canDo: [
       loc("Introduce yourself and say where you come from.", "Preséntate y di de dónde vienes.", "Stel jezelf voor en vertel waar je vandaan komt."),
       loc("Ask and answer simple questions about name, age and family.", "Haz y responde preguntas sencillas sobre nombre, edad y familia.", "Stel en beantwoord eenvoudige vragen over naam, leeftijd en familie."),
-      loc("Use numbers, days and times in short exchanges.", "Usa números, días y horas en intercambios breves.", "Gebruik getallen, dagen en tijden in korte gesprekken."),
+      loc("Keep a short conversation going with simple questions.", "Mantén una conversación breve con preguntas sencillas.", "Houd een kort gesprek gaande met eenvoudige vragen."),
     ],
     grammar: ["Woordvolgorde in de hoofdzin", "Ja/nee-vragen en vraagwoorden", "Persoonlijke voornaamwoorden"],
     situations: [
@@ -65,14 +251,14 @@ export const units: Unit[] = [
     number: 3,
     title: loc("Shopping", "Compras", "Boodschappen"),
     summary: loc(
-      "Shop for everyday items, ask prices and compare products.",
-      "Compra artículos cotidianos, pregunta precios y compara productos.",
-      "Koop dagelijkse spullen, vraag naar prijzen en vergelijk producten.",
+      "Compare products, ask prices and make choices in a shop.",
+      "Compara productos, pregunta precios y toma decisiones en la tienda.",
+      "Vergelijk producten, vraag prijzen en maak keuzes in de winkel.",
     ),
     canDo: [
-      loc("Ask for a product and its price.", "Pide un producto y su precio.", "Vraag naar een product en de prijs."),
+      loc("Explain what you are looking for and ask for help.", "Explica lo que buscas y pide ayuda.", "Leg uit wat je zoekt en vraag hulp."),
       loc("Compare two products in a simple way.", "Compara dos productos de forma sencilla.", "Vergelijk twee producten op een eenvoudige manier."),
-      loc("Pay and ask for a receipt.", "Paga y pide un recibo.", "Betaal en vraag om een bon."),
+      loc("Return an item and explain why.", "Devuelve un artículo y explica por qué.", "Breng een artikel terug en leg uit waarom."),
     ],
     grammar: ["Vergelijkingen", "Hoeveel en telwoorden", "Bijvoeglijke naamwoorden"],
     situations: [
@@ -86,16 +272,16 @@ export const units: Unit[] = [
     band: "a1-a2",
     level: "A2",
     number: 4,
-    title: loc("Food and drink", "Comer y beber", "Eten en drinken"),
+    title: loc("Ordering and cooking", "Pedir y cocinar", "Bestellen en koken"),
     summary: loc(
-      "Order food, follow a recipe and talk about what you like.",
-      "Pide comida, sigue una receta y habla de lo que te gusta.",
-      "Bestel eten, volg een recept en praat over wat je lekker vindt.",
+      "Order a meal, follow a recipe and talk about dishes.",
+      "Pide una comida, sigue una receta y habla de platos.",
+      "Bestel een maaltijd, volg een recept en praat over gerechten.",
     ),
     canDo: [
       loc("Order a meal and ask what is in it.", "Pide una comida y pregunta qué lleva.", "Bestel een maaltijd en vraag wat erin zit."),
       loc("Follow a short recipe.", "Sigue una receta corta.", "Volg een kort recept."),
-      loc("Say what you like and dislike.", "Di lo que te gusta y lo que no.", "Zeg wat je lekker vindt en wat niet."),
+      loc("Talk about a dish and recommend it.", "Habla de un plato y recomiéndalo.", "Praat over een gerecht en rad het aan."),
     ],
     grammar: ["Om te + infinitief", "Werkwoorden zoals willen en moeten", "Scheidbare werkwoorden"],
     situations: [
@@ -201,7 +387,7 @@ export const units: Unit[] = [
     band: "a1-a2",
     level: "A2",
     number: 9,
-    title: loc("Family and friends", "Familia y amigos", "Familie en vrienden"),
+    title: loc("Describing people", "Describir personas", "Mensen beschrijven"),
     summary: loc(
       "Describe people, relationships and shared memories.",
       "Describe personas, relaciones y recuerdos compartidos.",
@@ -708,7 +894,7 @@ export const units: Unit[] = [
   },
 ];
 
-export const DEFAULT_UNIT: UnitId = "a1-a2-01";
+export const DEFAULT_UNIT: UnitId = "a0-a1-01";
 
 const unitIndex = new Map(units.map((unit) => [unit.id, unit]));
 

@@ -34,8 +34,8 @@ be checked against Wiktionary, which is CC BY-SA 4.0.
 | File | Contents |
 | --- | --- |
 | `src/content/types.ts` | Shared content types (`BandId`, `CefrLevel`, `UnitId`, `Unit`). |
-| `src/content/bands.ts` | The three CEFR bands. |
-| `src/content/units.ts` | The 30 units: title, summary, can-do statements, grammar topics, situations. |
+| `src/content/bands.ts` | The four CEFR bands. |
+| `src/content/units.ts` | The 38 units: title, summary, can-do statements, grammar topics, situations. |
 | `src/content/vocab.ts` | Vocabulary cards grouped by unit. |
 | `src/content/grammar.ts` | Grammar lessons and exercises, assigned to a unit. |
 | `src/content/verbs.ts` | The built-in irregular verb list. |
@@ -46,6 +46,8 @@ be checked against Wiktionary, which is CC BY-SA 4.0.
 Unit ids follow the pattern `<band>-<number>`, for example `a2-b1-03`. A unit's
 `level` is the level the learner is working towards. Grammar lessons reference
 their unit with `unit: "a2-b1-03"`; vocabulary cards use `deck: "a2-b1-03"`.
+The entry band has the internal id `a0-a1` (units `a0-a1-01`, …) but is
+presented as "A1 · First steps"; its units target level A1.
 
 ### Adding a unit
 
