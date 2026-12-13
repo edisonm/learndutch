@@ -35,6 +35,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# local deploy settings (template: .SETTINGS.example)
+/.SETTINGS
+
 # vercel
 .vercel
 
