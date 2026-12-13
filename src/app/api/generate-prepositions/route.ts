@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { prepositions } from "@/content/prepositions";
+import { unitById } from "@/content/units";
+import type { Unit } from "@/content/types";
 import { complete, LlmError, parseJsonReply } from "@/lib/llm";
 import { getAuth } from "@/lib/auth";
 import { consumeQuota, quotaExceededResponse } from "@/lib/server/ai-quota";
@@ -28,18 +30,18 @@ function toSentence(item: unknown): GeneratedSentence | null {
   };
 }
 
-function systemPrompt(): string {
+function systemPrompt(unit: Unit): string {
   const list = prepositions
     .map((p) => `- ${p.combination} (valid prepositions: ${p.prepositions.join(" / ")})`)
     .join("\n");
   return [
     "You write Dutch fill-in-the-blank sentences to practise prepositions in fixed verb combinations.",
-    "The learner is an adult learning Dutch as a second language at CEFR level A2 to B2.",
+    `The learner is working at CEFR level ${unit.level}.`,
     "Write original sentences. Do not reproduce exercises or text from any textbook.",
     "Here is the list of combinations you must use:",
     list,
     "Write 8 sentences. Each sentence is one Dutch sentence with a blank (___) exactly where a preposition of one of these combinations belongs.",
-    "Every sentence must be natural, at A2-B1 level, and use one of the valid prepositions of the combination it practises.",
+    `Every sentence must be natural, at ${unit.level} level, and use one of the valid prepositions of the combination it practises.`,
     "Vary the combinations and the contexts. Do not repeat the same combination twice.",
     "Reply with only a JSON object, no markdown, in this shape:",
     '{"sentences":[{"combination":"benieuwd zijn naar","prompt":"Ik ben benieuwd ___ het antwoord.","answer":"naar"}]}',
@@ -65,10 +67,22 @@ function parseSentences(raw: string): GeneratedSentence[] {
   return valid.slice(0, MAX_SENTENCES);
 }
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   const auth = await getAuth();
   if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  let body: { unit?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON." }, { status: 400 });
+  }
+
+  const unit = unitById(typeof body.unit === "string" ? body.unit : null);
+  if (!unit) {
+    return Response.json({ error: "Unknown unit." }, { status: 400 });
   }
 
   try {
@@ -77,7 +91,7 @@ export async function POST() {
 
     const raw = await complete(
       [
-        { role: "system", content: systemPrompt() },
+        { role: "system", content: systemPrompt(unit) },
         { role: "user", content: "Write the sentences now." },
       ],
       { maxTokens: 4000, temperature: 0.8, json: true },

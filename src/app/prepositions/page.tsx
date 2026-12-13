@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { prepositions, type PrepositionCombination } from "@/content/prepositions";
 import type { CustomList } from "@/content/custom-list";
 import { loadCustomList, loadCustomLists, logActivity } from "@/lib/db";
-import { useListPreference } from "@/lib/course-preference";
+import { useCoursePreference, useListPreference } from "@/lib/course-preference";
 import { scheduleSync } from "@/lib/sync";
 import { generatePrepositionSentences } from "@/lib/ai";
 import { useI18n } from "@/i18n/provider";
@@ -47,6 +47,7 @@ function staticPool(items: PrepositionCombination[]): RoundSentence[] {
 
 export default function PrepositionsPage() {
   const { t, locale } = useI18n();
+  const [unit] = useCoursePreference();
   const [listId, setListId] = useListPreference("prepositions");
   const [lists, setLists] = useState<CustomList[]>([]);
   const [custom, setCustom] = useState<CustomList | null>(null);
@@ -87,7 +88,7 @@ export default function PrepositionsPage() {
     setGenerating(true);
     setError(null);
     try {
-      const raw = await generatePrepositionSentences();
+      const raw = await generatePrepositionSentences(unit);
       const pool: RoundSentence[] = raw.map((s) => {
         const combo = prepositions.find((p) => p.combination === s.combination);
         return {

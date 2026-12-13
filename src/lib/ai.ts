@@ -76,11 +76,11 @@ export async function generateLesson(unit: UnitId): Promise<Lesson> {
 
 export type GeneratedPrepositionSentence = { combination: string; prompt: string; answer: string };
 
-export async function generatePrepositionSentences(): Promise<GeneratedPrepositionSentence[]> {
+export async function generatePrepositionSentences(unit: UnitId): Promise<GeneratedPrepositionSentence[]> {
   const res = await fetch("/api/generate-prepositions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({}),
+    body: JSON.stringify({ unit }),
   });
   const data = await readJson<{ sentences?: GeneratedPrepositionSentence[]; error?: string }>(res);
   if (!res.ok || !data.sentences) {
