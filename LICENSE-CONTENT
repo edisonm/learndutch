@@ -1,0 +1,41 @@
+The learning content in this repository is licensed under the Creative
+Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0).
+
+Copyright (c) 2026 Edison Mera and the LearnDutch contributors.
+
+This covers, among other things:
+
+- the CEFR curriculum in `src/content/units.ts` and `src/content/bands.ts`
+- the grammar lessons and exercises in `src/content/grammar.ts`
+- the vocabulary in `src/content/vocab.ts`
+- the built-in verb and preposition lists in `src/content/verbs.ts` and
+  `src/content/prepositions.ts`
+- the user interface translations in `src/i18n/messages.ts`
+- the documentation in `README.md` and `CONTENT.md`
+
+You are free to:
+
+- Share — copy and redistribute the material in any medium or format.
+- Adapt — remix, transform, and build upon the material for any purpose,
+  even commercially.
+
+Under the following terms:
+
+- Attribution — You must give appropriate credit to Edison Mera and the
+  LearnDutch contributors, provide a link to this license, and indicate if
+  changes were made. You may do so in any reasonable manner, but not in any way
+  that suggests the licensor endorses you or your use.
+- ShareAlike — If you remix, transform, or build upon the material, you must
+  distribute your contributions under the same license as the original.
+- No additional restrictions — You may not apply legal terms or technological
+  measures that legally restrict others from doing anything the license
+  permits.
+
+Full license text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+The source code of the application itself is licensed separately under the MIT
+License; see `LICENSE`.
+
+User-imported lists (created through the "My lists" screen) are private
+material and are not part of the licensed content of this project. See
+`CONTENT.md`.

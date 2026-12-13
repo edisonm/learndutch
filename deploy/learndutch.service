@@ -1,0 +1,16 @@
+[Unit]
+Description=Learn Dutch (Next.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/learndutch
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node %h/learndutch/node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=on-failure
+RestartSec=3
+SyslogIdentifier=learndutch
+
+[Install]
+WantedBy=default.target
