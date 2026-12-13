@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/locales";
 import { type MessageKey } from "@/i18n/messages";
@@ -37,7 +37,32 @@ export function SiteHeader() {
   const [theme, setTheme] = useResolvedTheme();
   const pathname = usePathname();
   const [user, setUser] = useState<CurrentUser | null>(null);
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isLogin = pathname === "/login";
+  const menuOpen = menuPath === pathname;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuPath(null);
+        menuButtonRef.current?.focus();
+      }
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+        setMenuPath(null);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (isLogin) return;
@@ -51,19 +76,39 @@ export function SiteHeader() {
   }, [isLogin]);
 
   return (
-    <header className="site-header">
+    <header className="site-header" ref={headerRef}>
       <nav className="nav">
-        <span className="brand">learndutch</span>
-        {!isLogin &&
-          links.map((l) => (
-            <Link key={l.href} href={l.href} className="nav-link">
-              {t(l.label)}
-            </Link>
-          ))}
         {!isLogin && (
-          <div className="nav-user">
-            {user ? <span className="nav-username">{user.displayName}</span> : null}
-            <LogoutLink />
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="nav-menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="site-nav-panel"
+            aria-label={t("nav.menu")}
+            title={t("nav.menu")}
+            onClick={() => setMenuPath(menuOpen ? null : pathname)}
+          >
+            <span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span>
+          </button>
+        )}
+        <span className="brand">learndutch</span>
+        {!isLogin && (
+          <div id="site-nav-panel" className={`nav-panel${menuOpen ? " is-open" : ""}`}>
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="nav-link"
+                onClick={() => setMenuPath(null)}
+              >
+                {t(l.label)}
+              </Link>
+            ))}
+            <div className="nav-user">
+              {user ? <span className="nav-username">{user.displayName}</span> : null}
+              <LogoutLink />
+            </div>
           </div>
         )}
         <button

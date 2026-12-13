@@ -9,6 +9,7 @@ const en = {
   "nav.conversation": "Conversation",
   "nav.backup": "Backup",
   "nav.language": "Language",
+  "nav.menu": "Menu",
   "nav.logout": "Log out",
   "theme.toggle": "Toggle theme",
 
@@ -259,6 +260,7 @@ const es: Messages = {
   "nav.conversation": "Conversación",
   "nav.backup": "Copia de seguridad",
   "nav.language": "Idioma",
+  "nav.menu": "Menú",
   "nav.logout": "Salir",
   "theme.toggle": "Cambiar tema",
 
@@ -505,6 +507,7 @@ const nl: Messages = {
   "nav.conversation": "Gesprek",
   "nav.backup": "Back-up",
   "nav.language": "Taal",
+  "nav.menu": "Menu",
   "nav.logout": "Uitloggen",
   "theme.toggle": "Thema wisselen",
 
