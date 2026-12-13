@@ -417,7 +417,7 @@ export const lessons: Lesson[] = [
     id: "a1-a2-01-woordvolgorde",
     unit: "a1-a2-01",
     title: {
-      en: "De hoofdzin: word order",
+      en: "Main clause: word order",
       es: "La oración principal: orden",
       nl: "De hoofdzin: woordvolgorde",
     },
@@ -495,7 +495,7 @@ export const lessons: Lesson[] = [
     id: "a1-a2-10-conjuncties",
     unit: "a1-a2-10",
     title: {
-      en: "Conjuncties: en, maar, of, want, dus",
+      en: "Conjunctions: en, maar, of, want, dus",
       es: "Conjunciones: en, maar, of, want, dus",
       nl: "Conjuncties: en, maar, of, want, dus",
     },
@@ -573,7 +573,7 @@ export const lessons: Lesson[] = [
     id: "a2-b1-05-om-te",
     unit: "a2-b1-05",
     title: {
-      en: "Om te + infinitief",
+      en: "Om te + infinitive",
       es: "Om te + infinitivo",
       nl: "Om te + infinitief",
     },
@@ -729,7 +729,7 @@ export const lessons: Lesson[] = [
     id: "a2-b1-07-indirecte-rede",
     unit: "a2-b1-07",
     title: {
-      en: "Indirecte rede: statements and questions",
+      en: "Indirect speech: statements and questions",
       es: "Estilo indirecto: afirmaciones y preguntas",
       nl: "Indirecte rede: mededelingen en vragen",
     },
@@ -807,7 +807,7 @@ export const lessons: Lesson[] = [
     id: "a1-a2-05-scheidbare-werkwoorden",
     unit: "a1-a2-05",
     title: {
-      en: "Scheidbare werkwoorden",
+      en: "Separable verbs",
       es: "Verbos separables",
       nl: "Scheidbare werkwoorden",
     },
@@ -885,7 +885,7 @@ export const lessons: Lesson[] = [
     id: "a2-b1-01-werkwoordstijden",
     unit: "a2-b1-01",
     title: {
-      en: "Werkwoordstijden: present, past, perfect",
+      en: "Verb tenses: present, past, perfect",
       es: "Tiempos verbales: presente, pasado, perfecto",
       nl: "Werkwoordstijden: tegenwoordig, verleden, voltooid",
     },
@@ -1041,7 +1041,7 @@ export const lessons: Lesson[] = [
     id: "a2-b1-04-relatief-die-dat",
     unit: "a2-b1-04",
     title: {
-      en: "Relatief pronomen: die / dat",
+      en: "Relative pronouns: die / dat",
       es: "Pronombre relativo: die / dat",
       nl: "Relatief pronomen: die / dat",
     },
@@ -1119,7 +1119,7 @@ export const lessons: Lesson[] = [
     id: "a2-b1-08-relatief-waar",
     unit: "a2-b1-08",
     title: {
-      en: "Relatief pronomen: waar + prepositie",
+      en: "Relative pronouns: waar + preposition",
       es: "Pronombre relativo: waar + preposición",
       nl: "Relatief pronomen: waar + voorzetsel",
     },
@@ -1197,7 +1197,7 @@ export const lessons: Lesson[] = [
     id: "b1-b2-01-relatief-wie-wat",
     unit: "b1-b2-01",
     title: {
-      en: "Relatief pronomen: wie / wat",
+      en: "Relative pronouns: wie / wat",
       es: "Pronombre relativo: wie / wat",
       nl: "Relatief pronomen: wie / wat",
     },
@@ -1275,7 +1275,7 @@ export const lessons: Lesson[] = [
     id: "b1-b2-03-relatieve-bijzin",
     unit: "b1-b2-03",
     title: {
-      en: "Relatieve bijzin: word order",
+      en: "Relative clause: word order",
       es: "Oración relativa: orden de palabras",
       nl: "Relatieve bijzin: woordvolgorde",
     },
@@ -1359,7 +1359,7 @@ export const lessons: Lesson[] = [
     id: "a2-b1-05-werkwoorden-te",
     unit: "a2-b1-05",
     title: {
-      en: "Werkwoorden met te",
+      en: "Verbs with te",
       es: "Verbos con te",
       nl: "Werkwoorden met te",
     },
@@ -1437,7 +1437,7 @@ export const lessons: Lesson[] = [
     id: "a2-b1-05-om-te-zonder-te",
     unit: "a2-b1-05",
     title: {
-      en: "Om te, zonder te en in plaats van te",
+      en: "Om te, zonder te and in plaats van te",
       es: "Om te, zonder te y in plaats van te",
       nl: "Om te, zonder te en in plaats van te",
     },
@@ -1827,7 +1827,7 @@ export const lessons: Lesson[] = [
     id: "b1-b2-01-passief-1",
     unit: "b1-b2-01",
     title: {
-      en: "Passieve zinnen: present",
+      en: "Passive sentences: present",
       es: "Oraciones pasivas: presente",
       nl: "Passieve zinnen: tegenwoordige tijd",
     },
@@ -1905,7 +1905,7 @@ export const lessons: Lesson[] = [
     id: "b1-b2-03-passief-2",
     unit: "b1-b2-03",
     title: {
-      en: "Passieve zinnen: past and modals",
+      en: "Passive sentences: past and modals",
       es: "Oraciones pasivas: pasado y modales",
       nl: "Passieve zinnen: verleden tijd en modale werkwoorden",
     },
@@ -1983,7 +1983,7 @@ export const lessons: Lesson[] = [
     id: "a1-a2-09-bijvoeglijke-naamwoorden",
     unit: "a1-a2-09",
     title: {
-      en: "Bijvoeglijke naamwoorden",
+      en: "Adjectives",
       es: "Adjetivos",
       nl: "Bijvoeglijke naamwoorden",
     },
@@ -2061,7 +2061,7 @@ export const lessons: Lesson[] = [
     id: "a1-a2-03-vergelijkingen",
     unit: "a1-a2-03",
     title: {
-      en: "Vergelijkingen",
+      en: "Comparisons",
       es: "Comparaciones",
       nl: "Vergelijkingen",
     },
