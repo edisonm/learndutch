@@ -203,8 +203,11 @@ export default function ListeningPage() {
                 </p>
                 {!checked.correct && (
                   <>
-                    <p>{t("listening.correctAnswer", { text: sentences[index] })}</p>
-                    <p className="hint">
+                    <p>
+                      {t("listening.correctAnswerLabel")}{" "}
+                      <span lang="nl">{sentences[index]}</span>
+                    </p>
+                    <p className="hint" lang="nl">
                       {checked.words.map((w, i) => (
                         <span key={i} className={w.ok ? undefined : "word-miss"}>
                           {w.word}{" "}
@@ -249,7 +252,10 @@ export default function ListeningPage() {
                 <p className="prompt">
                   {picked === question.answer ? t("listening.right") : t("listening.wrongAnswer")}
                 </p>
-                <p className="hint">{t("listening.correctAnswer", { text: question.word.nl })}</p>
+                <p className="hint">
+                  {t("listening.correctAnswerLabel")}{" "}
+                  <span lang="nl">{question.word.nl}</span>
+                </p>
                 <div className="space-top">
                   <button onClick={next} className="btn-primary">
                     {t("listening.next")}

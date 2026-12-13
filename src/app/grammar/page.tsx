@@ -160,10 +160,12 @@ function LessonView({ lesson, onExit }: { lesson: Lesson; onExit: () => void }) 
             <li key={i} className="card">
               {completed ? (
                 <div className="prompt completed-sentence">
-                  {completed} <SpeakButton text={completed} />
+                  <span lang="nl">{completed}</span> <SpeakButton text={completed} />
                 </div>
               ) : (
-                <div className="prompt">{promptText}</div>
+                <div className="prompt" lang={typeof ex.prompt === "string" ? "nl" : undefined}>
+                  {promptText}
+                </div>
               )}
               <div className="choices">
                 {ex.options.map((opt, o) => {
@@ -177,7 +179,7 @@ function LessonView({ lesson, onExit }: { lesson: Lesson; onExit: () => void }) 
                           ? "is-wrong"
                           : "is-dim";
                   return (
-                    <button key={opt} onClick={() => choose(i, o)} className={`choice ${color}`}>
+                    <button key={opt} onClick={() => choose(i, o)} className={`choice ${color}`} lang="nl">
                       {opt}
                     </button>
                   );

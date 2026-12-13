@@ -19,6 +19,15 @@ const noopSubscribe = () => () => {};
 
 type Selection = { text: string; x: number; y: number; below: boolean };
 
+/**
+ * Dutch content is marked with lang="nl". The root <html> element also carries
+ * the UI locale, so it never counts as a Dutch mark.
+ */
+function isDutchMarked(element: Element | null): boolean {
+  const marked = element?.closest("[lang='nl']");
+  return Boolean(marked) && marked !== document.documentElement;
+}
+
 export function PronunciationTool() {
   const { t } = useI18n();
   const pathname = usePathname();
@@ -77,6 +86,19 @@ export function PronunciationTool() {
       const text = sel.toString().replace(/\s+/g, " ").trim();
       const rect = range.getBoundingClientRect();
       if (!text || text.length > MAX_SELECTION || (rect.width === 0 && rect.height === 0)) return;
+      // Only offer the helper for Dutch text: the selection's container or
+      // starting point must sit inside an element marked with lang="nl".
+      const anchorNode = sel.anchorNode;
+      const anchorElement =
+        anchorNode == null
+          ? null
+          : anchorNode.nodeType === Node.ELEMENT_NODE
+            ? (anchorNode as Element)
+            : anchorNode.parentElement;
+      if (!isDutchMarked(element) && !isDutchMarked(anchorElement)) {
+        setSelection(null);
+        return;
+      }
       setLastText(text);
       if (open) {
         stopSpeaking();

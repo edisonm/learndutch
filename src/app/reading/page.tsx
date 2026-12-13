@@ -140,7 +140,9 @@ function ReadingView({
   return (
     <div className="stack stack-6">
       <div className="row">
-        <h1 className="title">{reading.title}</h1>
+        <h1 className="title" lang="nl">
+          {reading.title}
+        </h1>
         <button onClick={onExit} className="btn-text">
           {t("reading.back")}
         </button>
@@ -154,14 +156,18 @@ function ReadingView({
         />
       </div>
 
-      <div className="card card-lg loose pre-wrap">{reading.text}</div>
+      <div className="card card-lg loose pre-wrap" lang="nl">
+        {reading.text}
+      </div>
 
       <ol className="stack stack-4">
         {reading.questions.map((q, i) => {
           const picked = answers[i];
           return (
             <li key={i} className="card">
-              <div className="prompt">{q.question}</div>
+              <div className="prompt" lang="nl">
+                {q.question}
+              </div>
               <div className="choices">
                 {q.options.map((opt, o) => {
                   const color =
@@ -173,7 +179,12 @@ function ReadingView({
                           ? "is-wrong"
                           : "is-dim";
                   return (
-                    <button key={opt} onClick={() => choose(i, o)} className={`choice ${color}`}>
+                    <button
+                      key={opt}
+                      onClick={() => choose(i, o)}
+                      className={`choice ${color}`}
+                      lang="nl"
+                    >
                       {opt}
                     </button>
                   );

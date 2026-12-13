@@ -210,7 +210,9 @@ export default function SpeakingPage() {
 
       <div className="card stack stack-4">
         <p className="muted">{mode === "sentence" ? t("speaking.sentencePrompt") : t("speaking.wordPrompt")}</p>
-        <div className="prompt">{current.prompt}</div>
+        <div className="prompt" lang={mode === "sentence" ? "nl" : undefined}>
+          {current.prompt}
+        </div>
 
         <div className="row-gap">
           <button onClick={listen} disabled={listening} className="btn">
@@ -233,7 +235,7 @@ export default function SpeakingPage() {
               {result.correct ? t("listening.right") : t("listening.wrongAnswer")}
             </p>
             {!result.correct && (
-              <p className="hint">
+              <p className="hint" lang="nl">
                 {result.words.map((w, i) => (
                   <span key={i} className={w.ok ? undefined : "word-miss"}>
                     {w.word}{" "}
@@ -241,7 +243,12 @@ export default function SpeakingPage() {
                 ))}
               </p>
             )}
-            {!result.correct && <p className="hint">{t("listening.correctAnswer", { text: current.target })}</p>}
+            {!result.correct && (
+              <p className="hint">
+                {t("listening.correctAnswerLabel")}{" "}
+                <span lang="nl">{current.target}</span>
+              </p>
+            )}
             {!result.correct && <p className="hint">{t("speaking.recognitionNote")}</p>}
             <div className="space-top">
               <button onClick={next} className="btn-primary">

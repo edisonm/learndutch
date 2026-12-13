@@ -11,7 +11,16 @@ import { type Locale, pickText } from "@/i18n/locales";
 import { newId } from "@/lib/snapshot";
 import { useI18n } from "@/i18n/provider";
 
-type Question = { prompt: string; options: string[]; answer: number; explanation: string };
+type Question = {
+  prompt: string;
+  /** The prompt itself is a Dutch sentence (fill-in-the-blank) rather than a translated instruction. */
+  dutchPrompt: boolean;
+  options: string[];
+  answer: number;
+  explanation: string;
+  /** Dutch headword shown before the explanation (vocabulary questions). */
+  dutchWord?: string;
+};
 
 const WORDS_PER_QUIZ = 5;
 const GRAMMAR_PER_QUIZ = 5;
@@ -41,6 +50,7 @@ async function buildQuiz(
 
   const questions: Question[] = grammar.map((ex) => ({
     prompt: pickText(ex.prompt, locale),
+    dutchPrompt: typeof ex.prompt === "string",
     options: ex.options,
     answer: ex.answer,
     explanation: ex.explanation[locale],
@@ -53,9 +63,11 @@ async function buildQuiz(
     const options = shuffle([w.nl, ...distractors]);
     questions.push({
       prompt: t("quiz.translateQuestion", { gloss }),
+      dutchPrompt: false,
       options,
       answer: options.indexOf(w.nl),
-      explanation: t("quiz.wordMeans", { word: w.nl, gloss }),
+      explanation: t("quiz.wordMeansRest", { gloss }),
+      dutchWord: w.nl,
     });
   }
   return shuffle(questions);
@@ -114,7 +126,9 @@ export default function QuizPage() {
           const picked = picks[i];
           return (
             <li key={i} className="card">
-              <div className="prompt">{q.prompt}</div>
+              <div className="prompt" lang={q.dutchPrompt ? "nl" : undefined}>
+                {q.prompt}
+              </div>
               <div className="choices">
                 {q.options.map((opt, o) => {
                   let color = "";
@@ -129,13 +143,23 @@ export default function QuizPage() {
                       disabled={finished || picked !== null}
                       onClick={() => setPicks((p) => p.map((v, idx) => (idx === i ? o : v)))}
                       className={`choice ${color}`}
+                      lang="nl"
                     >
                       {opt}
                     </button>
                   );
                 })}
               </div>
-              {finished && <div className="explain">{q.explanation}</div>}
+              {finished && (
+                <div className="explain">
+                  {q.dutchWord && (
+                    <>
+                      <span lang="nl">{q.dutchWord}</span>{" "}
+                    </>
+                  )}
+                  {q.explanation}
+                </div>
+              )}
             </li>
           );
         })}

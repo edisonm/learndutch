@@ -194,12 +194,14 @@ function Review({ deck, onExit }: { deck: Deck; onExit: () => void }) {
           </div>
           <div className="flash-card">
             <div className="flash-word-row">
-              <div className="big-text">{current.nl}</div>
+              <div className="big-text" lang="nl">
+                {current.nl}
+              </div>
               <SpeakButton text={current.nl} />
             </div>
             {current.example && (
               <div className="example">
-                {current.example} <SpeakButton text={current.example} />
+                <span lang="nl">{current.example}</span> <SpeakButton text={current.example} />
               </div>
             )}
             {revealed ? (

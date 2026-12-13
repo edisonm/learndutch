@@ -171,7 +171,9 @@ export default function VerbsPage() {
               return (
                 <tr key={verb.infinitive}>
                   <td>
-                    <div className="heading">{verb.infinitive}</div>
+                    <div className="heading" lang="nl">
+                      {verb.infinitive}
+                    </div>
                     {gloss && <div className="caption">{gloss}</div>}
                   </td>
                   <td>
@@ -183,7 +185,9 @@ export default function VerbsPage() {
                       className={`field field-narrow ${cell}`}
                     />
                     {finished && !accepts(verb.past, answer.past) && (
-                      <div className="hint-error">{verb.past.join(" / ")}</div>
+                      <div className="hint-error" lang="nl">
+                        {verb.past.join(" / ")}
+                      </div>
                     )}
                   </td>
                   <td>
@@ -195,7 +199,9 @@ export default function VerbsPage() {
                       className={`field field-narrow ${cell}`}
                     />
                     {finished && !accepts(verb.pastPlural, answer.pastPlural) && (
-                      <div className="hint-error">{verb.pastPlural.join(" / ")}</div>
+                      <div className="hint-error" lang="nl">
+                        {verb.pastPlural.join(" / ")}
+                      </div>
                     )}
                   </td>
                   <td>
@@ -221,7 +227,7 @@ export default function VerbsPage() {
                     />
                     {finished && !ok && (
                       <div className="hint-error">
-                        {t("verbs.answer", { perfectum: correctPerfectum(verb) })}
+                        {t("verbs.answerLabel")} <span lang="nl">{correctPerfectum(verb)}</span>
                       </div>
                     )}
                   </td>

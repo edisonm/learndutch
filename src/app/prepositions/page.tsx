@@ -177,7 +177,9 @@ export default function PrepositionsPage() {
           const cell = finished ? (ok ? "is-correct" : "is-wrong") : "";
           return (
             <li key={i} className="card">
-              <div className="prompt">{s.prompt}</div>
+              <div className="prompt" lang="nl">
+                {s.prompt}
+              </div>
               <input
                 aria-label={s.prompt}
                 value={value}
@@ -187,7 +189,7 @@ export default function PrepositionsPage() {
               />
               {finished && !ok && (
                 <div className="hint-error">
-                  {t("prepositions.answer", { preposition: s.accepted.join(" / ") })}
+                  {t("prepositions.answerLabel")} <span lang="nl">{s.accepted.join(" / ")}</span>
                 </div>
               )}
               {finished && s.translation && locale !== "nl" && (

@@ -31,7 +31,7 @@ const en = {
   "quiz.score": "Score: {score} / {total}",
   "quiz.new": "New quiz",
   "quiz.translateQuestion": "How do you say \"{gloss}\" in Dutch?",
-  "quiz.wordMeans": "{word} means \"{gloss}\".",
+  "quiz.wordMeansRest": "means \"{gloss}\".",
   "quiz.noContent": "This unit has no words or grammar yet. Generate some in Flashcards or Grammar first.",
 
   "nav.verbs": "Verbs",
@@ -47,7 +47,7 @@ const en = {
   "verbs.aux": "Auxiliary",
   "verbs.singular": "Singular",
   "verbs.plural": "Plural",
-  "verbs.answer": "Correct: {perfectum}",
+  "verbs.answerLabel": "Correct:",
 
   "nav.prepositions": "Prepositions",
   "prepositions.title": "Preposition practice",
@@ -58,7 +58,7 @@ const en = {
   "prepositions.check": "Check answers",
   "prepositions.new": "New set",
   "prepositions.score": "Score: {score} / {total}",
-  "prepositions.answer": "Correct: {preposition}",
+  "prepositions.answerLabel": "Correct:",
   "prepositions.translation": "Translation:",
 
   "flashcards.words": "{count} words",
@@ -124,7 +124,7 @@ const en = {
   "listening.next": "Next",
   "listening.right": "Correct!",
   "listening.wrongAnswer": "Not quite.",
-  "listening.correctAnswer": "Correct answer: {text}",
+  "listening.correctAnswerLabel": "Correct answer:",
 
   "nav.speaking": "Speaking",
   "speaking.title": "Speaking practice",
@@ -277,7 +277,7 @@ const es: Messages = {
   "quiz.score": "Puntuación: {score} / {total}",
   "quiz.new": "Nuevo quiz",
   "quiz.translateQuestion": "¿Cómo se dice \"{gloss}\" en neerlandés?",
-  "quiz.wordMeans": "{word} significa \"{gloss}\".",
+  "quiz.wordMeansRest": "significa \"{gloss}\".",
   "quiz.noContent": "Esta unidad aún no tiene palabras ni gramática. Genera algo en Tarjetas o Gramática primero.",
 
   "nav.verbs": "Verbos",
@@ -293,7 +293,7 @@ const es: Messages = {
   "verbs.aux": "Auxiliar",
   "verbs.singular": "Singular",
   "verbs.plural": "Plural",
-  "verbs.answer": "Correcto: {perfectum}",
+  "verbs.answerLabel": "Correcto:",
 
   "nav.prepositions": "Preposiciones",
   "prepositions.title": "Práctica de preposiciones",
@@ -304,7 +304,7 @@ const es: Messages = {
   "prepositions.check": "Comprobar respuestas",
   "prepositions.new": "Nueva serie",
   "prepositions.score": "Puntuación: {score} / {total}",
-  "prepositions.answer": "Correcto: {preposition}",
+  "prepositions.answerLabel": "Correcto:",
   "prepositions.translation": "Traducción:",
 
   "flashcards.words": "{count} palabras",
@@ -370,7 +370,7 @@ const es: Messages = {
   "listening.next": "Siguiente",
   "listening.right": "¡Correcto!",
   "listening.wrongAnswer": "No del todo.",
-  "listening.correctAnswer": "Respuesta correcta: {text}",
+  "listening.correctAnswerLabel": "Respuesta correcta:",
 
   "nav.speaking": "Hablar",
   "speaking.title": "Práctica de habla",
@@ -519,7 +519,7 @@ const nl: Messages = {
   "quiz.score": "Score: {score} / {total}",
   "quiz.new": "Nieuwe quiz",
   "quiz.translateQuestion": "Welk Nederlands woord betekent \"{gloss}\"?",
-  "quiz.wordMeans": "{word} betekent \"{gloss}\".",
+  "quiz.wordMeansRest": "betekent \"{gloss}\".",
   "quiz.noContent": "Deze unit heeft nog geen woorden of grammatica. Genereer eerst iets bij Flashcards of Grammatica.",
 
   "nav.verbs": "Werkwoorden",
@@ -535,7 +535,7 @@ const nl: Messages = {
   "verbs.aux": "Hulpwerkwoord",
   "verbs.singular": "Enkelvoud",
   "verbs.plural": "Meervoud",
-  "verbs.answer": "Juist: {perfectum}",
+  "verbs.answerLabel": "Juist:",
 
   "nav.prepositions": "Voorzetsels",
   "prepositions.title": "Voorzetseloefening",
@@ -546,7 +546,7 @@ const nl: Messages = {
   "prepositions.check": "Controleer antwoorden",
   "prepositions.new": "Nieuwe set",
   "prepositions.score": "Score: {score} / {total}",
-  "prepositions.answer": "Juist: {preposition}",
+  "prepositions.answerLabel": "Juist:",
   "prepositions.translation": "Vertaling:",
 
   "flashcards.words": "{count} woorden",
@@ -612,7 +612,7 @@ const nl: Messages = {
   "listening.next": "Volgende",
   "listening.right": "Goed!",
   "listening.wrongAnswer": "Niet helemaal.",
-  "listening.correctAnswer": "Juist antwoord: {text}",
+  "listening.correctAnswerLabel": "Juist antwoord:",
 
   "nav.speaking": "Spreken",
   "speaking.title": "Spreekoefening",
