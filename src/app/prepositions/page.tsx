@@ -32,6 +32,10 @@ function normalize(s: string): string {
   return s.trim().toLowerCase();
 }
 
+function completePrompt(prompt: string, answer: string): string {
+  return prompt.replace("___", () => answer);
+}
+
 function staticPool(items: PrepositionCombination[]): RoundSentence[] {
   return items.flatMap((p) =>
     p.sentences.map(
@@ -175,13 +179,20 @@ export default function PrepositionsPage() {
           const value = answers[i] ?? "";
           const ok = finished && s.accepted.includes(normalize(value));
           const cell = finished ? (ok ? "is-correct" : "is-wrong") : "";
+          const completed =
+            finished && ok
+              ? completePrompt(
+                  s.prompt,
+                  s.accepted.find((a) => a === normalize(value)) ?? value.trim(),
+                )
+              : null;
           return (
             <li key={i} className="card">
               <div className="prompt" lang="nl">
-                {s.prompt}
+                {completed ?? s.prompt}
               </div>
               <input
-                aria-label={s.prompt}
+                aria-label={completed ?? s.prompt}
                 value={value}
                 disabled={finished}
                 onChange={(e) => update(i, e.target.value)}
