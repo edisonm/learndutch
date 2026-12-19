@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { applySnapshot, buildBackup, parseBackup, readSnapshot } from "@/lib/backup";
 import { syncNow } from "@/lib/sync";
 import { deleteLegacyData, importLegacyData, legacyDataExists } from "@/lib/legacy-import";
 import { useI18n } from "@/i18n/provider";
+import { getCurrentUser } from "@/lib/current-user";
 
 export default function BackupPage() {
   const { locale, setLocale, t } = useI18n();
@@ -12,6 +14,17 @@ export default function BackupPage() {
   const [syncing, setSyncing] = useState(false);
   const [importingLegacy, setImportingLegacy] = useState(false);
   const [hasLegacy, setHasLegacy] = useState(false);
+  const [isGuest, setIsGuest] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getCurrentUser().then((user) => {
+      if (!cancelled) setIsGuest(user === null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -90,13 +103,25 @@ export default function BackupPage() {
       <h1 className="title">{t("backup.title")}</h1>
       <p className="muted">{t("backup.intro")}</p>
 
-      <section className="stack stack-3 card card-lg">
-        <h2 className="heading">{t("backup.syncTitle")}</h2>
-        <p className="muted">{t("backup.syncIntro")}</p>
-        <button onClick={sync} className="btn" disabled={syncing}>
-          {syncing ? t("backup.syncing") : t("backup.syncNow")}
-        </button>
-      </section>
+      {isGuest ? (
+        <section className="stack stack-3 card card-lg">
+          <h2 className="heading">{t("backup.guestTitle")}</h2>
+          <p className="muted">{t("backup.guestIntro")}</p>
+          <Link href="/login" className="btn">
+            {t("nav.signIn")}
+          </Link>
+        </section>
+      ) : null}
+
+      {isGuest === false ? (
+        <section className="stack stack-3 card card-lg">
+          <h2 className="heading">{t("backup.syncTitle")}</h2>
+          <p className="muted">{t("backup.syncIntro")}</p>
+          <button onClick={sync} className="btn" disabled={syncing}>
+            {syncing ? t("backup.syncing") : t("backup.syncNow")}
+          </button>
+        </section>
+      ) : null}
 
       <section className="stack stack-3 card card-lg">
         <h2 className="heading">{t("backup.exportTitle")}</h2>

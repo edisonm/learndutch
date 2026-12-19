@@ -293,6 +293,27 @@ function resolve_ai_request(): array
     throw new HttpError('AI is disabled on this server.', 503);
 }
 
+/**
+ * Resolves an AI request for an optional signed-in user. Guests may only use
+ * their own browser-supplied key; the server key always requires a session.
+ */
+function resolve_ai_for_user(?string $userId, bool $consumeQuota = true): array
+{
+    $ai = resolve_ai_request();
+    if ($ai['uses_server_key']) {
+        if ($userId === null) {
+            throw new HttpError(
+                'Sign in to use the server AI key, or add your own API key in Settings.',
+                403
+            );
+        }
+        if ($consumeQuota) {
+            consume_ai_quota($userId);
+        }
+    }
+    return $ai;
+}
+
 function consume_ai_quota(string $userId): void
 {
     $limit = (int) ai_settings()['daily_limit'];

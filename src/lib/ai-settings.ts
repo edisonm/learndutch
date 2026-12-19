@@ -19,7 +19,7 @@ export type AiSettings = {
   model: string;
 };
 
-export type AiAccessReason = "ok" | "needs-key" | "disabled" | "unknown";
+export type AiAccessReason = "ok" | "needs-key" | "signin" | "disabled" | "unknown";
 
 export type AiAccess = {
   enabled: boolean;
@@ -114,6 +114,15 @@ export function resolveAiAccess(
   }
   if (capability.mode === "off") {
     return { enabled: false, reason: "disabled", capability, settings, usesUserKey: false };
+  }
+  if (capability.authenticated === false) {
+    if (capability.allowUserKey && hasKey) {
+      return { enabled: true, reason: "ok", capability, settings, usesUserKey: true };
+    }
+    if (capability.allowUserKey) {
+      return { enabled: false, reason: "needs-key", capability, settings, usesUserKey: false };
+    }
+    return { enabled: false, reason: "signin", capability, settings, usesUserKey: false };
   }
   const userAllowed = capability.allowUserKey && hasKey;
   if (userAllowed) {

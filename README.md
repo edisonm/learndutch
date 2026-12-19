@@ -35,10 +35,13 @@ vocabulary deck.
 - **Verbs and prepositions** — drills for irregular verbs and fixed
   verb + preposition combinations.
 - **My lists** — import and export your own verb or preposition lists for
-  private practice. Custom lists are stored with your account, synced across
-  devices, and never sent to the AI.
-- **Backup and sync** — export/import a JSON backup; progress is mirrored to
-  MySQL through the PHP API so you can continue on another device.
+  private practice. Custom lists stay in your browser, sync to your account
+  when signed in, and are never sent to the AI.
+- **Guest mode** — the app is usable without an account. Guest progress stays
+  in this browser only and is never sent to the server.
+- **Backup and sync** — export/import a JSON backup; when signed in, progress
+  is mirrored to MySQL through the PHP API so you can continue on another
+  device.
 - **Installable PWA** — add it to your home screen; the app shell and your
   progress work offline.
 
@@ -121,9 +124,9 @@ variable):
 | Mode | Behaviour |
 | --- | --- |
 | `off` | AI endpoints return `503`. The rest of the app works offline of AI. |
-| `server` | Uses the server API key in the config. Users cannot add their own key. Calls count against the per-user daily limit. |
-| `byok` | Each user saves their own API key in the browser. The server key is ignored. User keys are never stored on the server. |
-| `both` | A user's saved browser key wins when present (no daily limit). Otherwise the server key is used with the daily limit. |
+| `server` | Uses the server API key in the config. Signed-in users without their own key can use it (calls count against the per-user daily limit); guests cannot use the server key. |
+| `byok` | Each user, including guests, saves their own API key in the browser. The server key is ignored. User keys are never stored on the server. Unauthenticated calls are rate-limited per IP. |
+| `both` | Signed-in users can use the server key with the daily limit, or their own browser key (no daily limit). Guests can only use their own browser key. |
 
 Configuration keys in `learndutch-config.php`:
 
@@ -148,13 +151,22 @@ Environment variables `DB_HOST`, `DB_PORT`, `DB_SOCKET`, `DB_NAME`, `DB_USER`,
 the config file when set by the host. See `.env.example`.
 
 Browser-supplied keys (BYOK) are stored only in the browser's `localStorage`,
-scoped per account, and sent over HTTPS in the `Authorization` header to the
-same-origin API. They are kept in memory only for the upstream request and are
+scoped per account (or to the guest namespace when signed out), and sent over
+HTTPS in the `Authorization` header to the same-origin API. They are kept in memory only for the upstream request and are
 never written to MySQL, logs or a config file. The `/api/me` response reports
 only capabilities (`mode`, `serverKey`, `allowUserKey`), never a key.
 
 AI features are optional. Without a key (or with mode `off`), the static
 curriculum, flashcards, grammar, quiz, verbs and prepositions still work.
+
+## Guest mode
+
+No account is required. When signed out, the app uses a separate local
+IndexedDB database (`learndutch-anonymous`), so guest progress never mixes
+with signed-in accounts or the legacy `learndutch` database. Guest data is not
+synchronised to the server; use **Backup** to export it or import it later into
+an account. AI features in guest mode work only with a personal BYOK key and
+never use the server's key.
 
 ## Accounts
 
@@ -203,6 +215,8 @@ have the right to use.
 
 - Learning progress lives in IndexedDB in your browser and is mirrored to
   MySQL as a JSON snapshot per account, so it can follow you across devices.
+- Guest progress never leaves the browser; it has its own local database and
+  is not sent to MySQL.
 - Accounts, snapshots and AI usage counts are stored in MySQL.
 - AI requests send only the current unit, level and the exercise text you are
   working on. Custom lists are never included.

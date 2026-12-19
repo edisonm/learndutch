@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useI18n } from "@/i18n/provider";
 
@@ -77,6 +78,9 @@ export function LoginForm() {
       <button type="submit" disabled={pending} className="login-submit">
         {pending ? t("login.signingIn") : t("login.submit")}
       </button>
+      <Link href="/" className="login-guest">
+        {t("login.continueGuest")}
+      </Link>
     </form>
   );
 }

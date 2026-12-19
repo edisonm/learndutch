@@ -47,6 +47,12 @@ try {
         }
         send_json(handle_me());
     }
+    if ($path === '/ai-capability') {
+        if ($method !== 'GET') {
+            throw new HttpError('Method Not Allowed', 405);
+        }
+        send_json(ai_capability());
+    }
     if ($path === '/state') {
         if ($method === 'GET') {
             send_json(handle_state_get());

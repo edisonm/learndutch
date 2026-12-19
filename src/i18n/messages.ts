@@ -11,6 +11,8 @@ const en = {
   "nav.language": "Language",
   "nav.menu": "Menu",
   "nav.logout": "Log out",
+  "nav.signIn": "Sign in",
+  "nav.guest": "Guest · saved locally",
   "theme.toggle": "Toggle theme",
 
   "dashboard.title": "Welcome back",
@@ -166,6 +168,9 @@ const en = {
   "backup.title": "Backup",
   "backup.intro":
     "Your progress is stored in this browser only. Export it to a file to keep a copy or to move it to another device.",
+  "backup.guestTitle": "Guest mode",
+  "backup.guestIntro":
+    "You are not signed in, so your progress is saved only in this browser and not synced to the server. Export a backup to keep a copy or move it to an account later.",
   "backup.exportTitle": "Export",
   "backup.download": "Download backup",
   "backup.importTitle": "Import",
@@ -190,7 +195,8 @@ const en = {
   "backup.legacyFailed": "Import failed. Your old data is unchanged.",
 
   "login.title": "Sign in",
-  "login.intro": "This app is private. Sign in to continue.",
+  "login.intro": "Sign in to save your progress and sync it across devices, or continue without an account.",
+  "login.continueGuest": "Continue without signing in",
   "login.introDirectory": "Sign in with your company account.",
   "login.username": "Username",
   "login.account": "Account",
@@ -241,6 +247,9 @@ const en = {
   "nav.settings": "Settings",
 
   "ai.needKey": "AI features need an API key. Add your own key in Settings.",
+  "ai.needSignIn": "AI features with the server key require signing in.",
+  "ai.introGuestByok":
+    "You are not signed in. AI features work with your own OpenAI-compatible API key, stored only in this browser and sent through this app when you use an AI feature.",
   "ai.disabled": "AI features are disabled on this server.",
   "ai.openSettings": "Open Settings",
   "ai.settingsTitle": "AI provider",
@@ -257,7 +266,7 @@ const en = {
   "ai.key": "API key",
   "ai.keyPlaceholder": "sk-…",
   "ai.keyHint":
-    "Stored only in this browser for this account. Requests pass through this server to your provider; the key is not saved on the server.",
+    "Stored only in this browser. Requests pass through this server to your provider; the key is not saved on the server.",
   "ai.baseUrl": "API base URL",
   "ai.baseUrlHint": "OpenAI-compatible endpoint, including /v1. Must use https.",
   "ai.model": "Model",
@@ -279,6 +288,7 @@ const en = {
   "ai.warningShared": "Do not save a key on a shared computer.",
 
   "settings.title": "Settings",
+  "settings.guestIntro": "You are using the app as a guest. Progress and settings stay in this browser.",
   "settings.usersTitle": "Users",
   "settings.usersIntro": "Create and manage accounts for this app.",
 
@@ -326,6 +336,8 @@ const es: Messages = {
   "nav.language": "Idioma",
   "nav.menu": "Menú",
   "nav.logout": "Salir",
+  "nav.signIn": "Iniciar sesión",
+  "nav.guest": "Invitado · guardado local",
   "theme.toggle": "Cambiar tema",
 
   "dashboard.title": "Bienvenido de nuevo",
@@ -481,6 +493,9 @@ const es: Messages = {
   "backup.title": "Copia de seguridad",
   "backup.intro":
     "Tu progreso se guarda solo en este navegador. Expórtalo a un archivo para guardar una copia o pasarlo a otro dispositivo.",
+  "backup.guestTitle": "Modo invitado",
+  "backup.guestIntro":
+    "No has iniciado sesión, así que tu progreso se guarda solo en este navegador y no se sincroniza con el servidor. Exporta una copia para conservarla o pasarla a una cuenta más adelante.",
   "backup.exportTitle": "Exportar",
   "backup.download": "Descargar copia",
   "backup.importTitle": "Importar",
@@ -505,7 +520,8 @@ const es: Messages = {
   "backup.legacyFailed": "La importación ha fallado. Tus datos antiguos no han cambiado.",
 
   "login.title": "Iniciar sesión",
-  "login.intro": "Esta aplicación es privada. Inicia sesión para continuar.",
+  "login.intro": "Inicia sesión para guardar tu progreso y sincronizarlo entre dispositivos, o continúa sin cuenta.",
+  "login.continueGuest": "Continuar sin iniciar sesión",
   "login.introDirectory": "Inicia sesión con tu cuenta de empresa.",
   "login.username": "Usuario",
   "login.account": "Cuenta",
@@ -556,6 +572,9 @@ const es: Messages = {
   "nav.settings": "Ajustes",
 
   "ai.needKey": "Las funciones de IA necesitan una clave API. Añade tu propia clave en Ajustes.",
+  "ai.needSignIn": "Las funciones de IA con la clave del servidor requieren iniciar sesión.",
+  "ai.introGuestByok":
+    "No has iniciado sesión. Las funciones de IA funcionan con tu propia clave API compatible con OpenAI, guardada solo en este navegador y enviada a través de esta aplicación cuando usas una función de IA.",
   "ai.disabled": "Las funciones de IA están desactivadas en este servidor.",
   "ai.openSettings": "Abrir ajustes",
   "ai.settingsTitle": "Proveedor de IA",
@@ -572,7 +591,7 @@ const es: Messages = {
   "ai.key": "Clave API",
   "ai.keyPlaceholder": "sk-…",
   "ai.keyHint":
-    "Solo se guarda en este navegador para esta cuenta. Las peticiones pasan por este servidor hasta tu proveedor; la clave no se guarda en el servidor.",
+    "Se guarda solo en este navegador. Las peticiones pasan por este servidor hasta tu proveedor; la clave no se guarda en el servidor.",
   "ai.baseUrl": "URL base de la API",
   "ai.baseUrlHint": "Endpoint compatible con OpenAI, incluido /v1. Debe usar https.",
   "ai.model": "Modelo",
@@ -594,6 +613,7 @@ const es: Messages = {
   "ai.warningShared": "No guardes una clave en un ordenador compartido.",
 
   "settings.title": "Ajustes",
+  "settings.guestIntro": "Estás usando la aplicación como invitado. El progreso y los ajustes permanecen en este navegador.",
   "settings.usersTitle": "Usuarios",
   "settings.usersIntro": "Crea y gestiona cuentas de esta aplicación.",
 
@@ -637,6 +657,8 @@ const nl: Messages = {
   "nav.language": "Taal",
   "nav.menu": "Menu",
   "nav.logout": "Uitloggen",
+  "nav.signIn": "Inloggen",
+  "nav.guest": "Gast · lokaal opgeslagen",
   "theme.toggle": "Thema wisselen",
 
   "dashboard.title": "Welkom terug",
@@ -792,6 +814,9 @@ const nl: Messages = {
   "backup.title": "Back-up",
   "backup.intro":
     "Je voortgang wordt alleen in deze browser opgeslagen. Exporteer naar een bestand om een kopie te bewaren of over te zetten naar een ander apparaat.",
+  "backup.guestTitle": "Gastmodus",
+  "backup.guestIntro":
+    "Je bent niet ingelogd, dus je voortgang wordt alleen in deze browser opgeslagen en niet met de server gesynchroniseerd. Exporteer een back-up om een kopie te bewaren of deze later naar een account over te zetten.",
   "backup.exportTitle": "Exporteren",
   "backup.download": "Back-up downloaden",
   "backup.importTitle": "Importeren",
@@ -816,7 +841,8 @@ const nl: Messages = {
   "backup.legacyFailed": "Importeren mislukt. Je oude gegevens zijn ongewijzigd.",
 
   "login.title": "Inloggen",
-  "login.intro": "Deze app is privé. Log in om verder te gaan.",
+  "login.intro": "Log in om je voortgang op te slaan en tussen apparaten te synchroniseren, of ga verder zonder account.",
+  "login.continueGuest": "Verder zonder in te loggen",
   "login.introDirectory": "Log in met je bedrijfsaccount.",
   "login.username": "Gebruikersnaam",
   "login.account": "Account",
@@ -867,6 +893,9 @@ const nl: Messages = {
   "nav.settings": "Instellingen",
 
   "ai.needKey": "AI-functies hebben een API-sleutel nodig. Voeg je eigen sleutel toe in Instellingen.",
+  "ai.needSignIn": "AI-functies met de serversleutel vereisen dat je inlogt.",
+  "ai.introGuestByok":
+    "Je bent niet ingelogd. AI-functies werken met je eigen OpenAI-compatibele API-sleutel, die alleen in deze browser wordt opgeslagen en via deze app wordt verzonden wanneer je een AI-functie gebruikt.",
   "ai.disabled": "AI-functies zijn uitgeschakeld op deze server.",
   "ai.openSettings": "Instellingen openen",
   "ai.settingsTitle": "AI-provider",
@@ -883,7 +912,7 @@ const nl: Messages = {
   "ai.key": "API-sleutel",
   "ai.keyPlaceholder": "sk-…",
   "ai.keyHint":
-    "Alleen in deze browser voor dit account bewaard. Verzoeken gaan via deze server naar je provider; de sleutel wordt niet op de server opgeslagen.",
+    "Alleen in deze browser opgeslagen. Verzoeken gaan via deze server naar je provider; de sleutel wordt niet op de server opgeslagen.",
   "ai.baseUrl": "API-basis-URL",
   "ai.baseUrlHint": "OpenAI-compatibel endpoint, inclusief /v1. Moet https gebruiken.",
   "ai.model": "Model",
@@ -905,6 +934,7 @@ const nl: Messages = {
   "ai.warningShared": "Sla geen sleutel op een gedeelde computer op.",
 
   "settings.title": "Instellingen",
+  "settings.guestIntro": "Je gebruikt de app als gast. Voortgang en instellingen blijven in deze browser.",
   "settings.usersTitle": "Gebruikers",
   "settings.usersIntro": "Maak accounts voor deze app en beheer ze.",
 

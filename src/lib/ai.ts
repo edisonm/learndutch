@@ -4,6 +4,7 @@ import type { VocabCard } from "@/content/vocab";
 import type { Reading } from "@/lib/db";
 import type { Locale } from "@/i18n/locales";
 import { aiRequestHeaders, type AiSettings } from "./ai-settings";
+import { activeUserId, clearCurrentUser } from "./current-user";
 
 export type ChatMode = "correct" | "chat";
 export type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -16,11 +17,16 @@ async function postAi(path: string, body: unknown): Promise<Response> {
   });
 }
 
+/** Returns true when a signed-in session expired and the app is reloading. */
+function handleUnauthorized(): boolean {
+  if (typeof window === "undefined" || !activeUserId()) return false;
+  clearCurrentUser();
+  window.location.reload();
+  return true;
+}
+
 async function readJson<T>(res: Response): Promise<T> {
-  if (res.status === 401) {
-    // This helper is shared by client event handlers, so there is no router here.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    if (typeof window !== "undefined") window.location.assign("/login");
+  if (res.status === 401 && handleUnauthorized()) {
     throw new Error("Session expired.");
   }
   return (await res.json()) as T;
@@ -86,9 +92,7 @@ export async function testAiConnection(settings: AiSettings): Promise<void> {
     body: "{}",
   });
   const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-  if (res.status === 401) {
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    if (typeof window !== "undefined") window.location.assign("/login");
+  if (res.status === 401 && handleUnauthorized()) {
     throw new Error("Session expired.");
   }
   if (!res.ok || !data.ok) {

@@ -63,7 +63,7 @@ function handle_login(): void
 
 function handle_logout(): void
 {
-    header('Location: /login', true, 303);
+    header('Location: /', true, 303);
     header('Cache-Control: no-store');
     clear_session_cookie();
     exit;
@@ -223,8 +223,11 @@ function handle_user_delete(string $id): array
 
 function handle_ai_route(string $route, string $method): array
 {
-    $auth = require_auth();
-    $userId = $auth['user']['id'];
+    $auth = current_auth();
+    $userId = $auth !== null ? (string) $auth['user']['id'] : null;
+    if ($userId === null) {
+        guest_ai_rate_limit();
+    }
     $body = $method === 'POST' ? decode_object_body(MAX_SMALL_JSON_BYTES) : new stdClass();
     return match ($route) {
         'chat' => handle_ai_chat($body, $userId),

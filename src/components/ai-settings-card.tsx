@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { testAiConnection } from "@/lib/ai";
 import {
@@ -17,6 +18,7 @@ export function AiSettingsCard() {
   const access = useAiAccess();
   const saved = useAiSettings();
   const capability = access.capability;
+  const isGuest = capability?.authenticated === false;
   const [form, setForm] = useState<AiSettings>(saved);
   const [status, setStatus] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
@@ -80,22 +82,31 @@ export function AiSettingsCard() {
     }
   }
 
-  const intro =
-    capability?.mode === "byok"
-      ? t("ai.introByok")
-      : capability?.mode === "both"
-        ? t("ai.introBoth")
-        : capability?.mode === "server" || capability?.mode === "off"
-          ? capability?.mode === "server"
+  const intro = !capability
+    ? null
+    : isGuest
+      ? capability.mode === "off"
+        ? t("ai.disabled")
+        : capability.allowUserKey
+          ? t("ai.introGuestByok")
+          : null
+      : capability.mode === "byok"
+        ? t("ai.introByok")
+        : capability.mode === "both"
+          ? t("ai.introBoth")
+          : capability.mode === "server"
             ? t("ai.introServer")
-            : t("ai.disabled")
-          : null;
+            : t("ai.disabled");
 
   return (
     <section className="stack stack-4 card card-lg">
       <div>
         <h2 className="heading">{t("ai.settingsTitle")}</h2>
-        {intro ? <p className="muted">{intro}</p> : <p className="muted">{t("common.loading")}</p>}
+        {intro ? (
+          <p className="muted">{intro}</p>
+        ) : !capability ? (
+          <p className="muted">{t("common.loading")}</p>
+        ) : null}
       </div>
 
       {capability ? (
@@ -103,23 +114,34 @@ export function AiSettingsCard() {
           {t("ai.settingsTitle")}:{" "}
           {capability.mode === "off"
             ? t("ai.modeOff")
-            : capability.mode === "server"
-              ? t("ai.modeServer")
-              : capability.mode === "byok"
+            : isGuest
+              ? capability.allowUserKey
                 ? t("ai.modeByok")
-                : capability.serverKey && !hasSavedKey
-                  ? t("ai.modeServer")
-                  : t("ai.modeByok")}
+                : t("ai.modeServer")
+              : capability.mode === "server"
+                ? t("ai.modeServer")
+                : capability.mode === "byok"
+                  ? t("ai.modeByok")
+                  : capability.serverKey && !hasSavedKey
+                    ? t("ai.modeServer")
+                    : t("ai.modeByok")}
         </p>
       ) : null}
 
       {capability?.mode === "off" ? <p className="notice alert">{t("ai.disabled")}</p> : null}
 
-      {capability?.mode === "server" ? (
+      {!isGuest && capability?.mode === "server" ? (
         <>
           <p className="notice">{t("ai.serverManaged")}</p>
           <p className="hint">{t("ai.usingServer")}</p>
         </>
+      ) : null}
+
+      {isGuest && capability && capability.mode !== "off" && !capability.allowUserKey ? (
+        <p className="notice alert">
+          {t("ai.needSignIn")}{" "}
+          <Link href="/login">{t("nav.signIn")}</Link>
+        </p>
       ) : null}
 
       {capability && capability.allowUserKey ? (
@@ -127,11 +149,11 @@ export function AiSettingsCard() {
           <p className="hint">
             {access.usesUserKey
               ? t("ai.usingOwn")
-              : capability.serverKey
+              : !isGuest && capability.serverKey
                 ? t("ai.usingServer")
                 : null}
           </p>
-          {capability.mode === "both" && capability.serverKey ? (
+          {!isGuest && capability.mode === "both" && capability.serverKey ? (
             <p className="hint">{t("ai.optionalOverride")}</p>
           ) : null}
           {hasSavedKey ? <p className="hint">{t("ai.keyStored")}</p> : null}

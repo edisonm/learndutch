@@ -10,6 +10,8 @@ export type AiCapability = {
   serverKey: boolean;
   /** Users may save a personal key in this browser. */
   allowUserKey: boolean;
+  /** False for guest mode; guests may only use their own key. */
+  authenticated?: boolean;
 };
 
 let capability: AiCapability | null = null;

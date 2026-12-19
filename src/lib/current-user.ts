@@ -25,7 +25,23 @@ function readStoredActiveUser(): string | null {
   }
 }
 
-/** Resolves the current account, or null when signed out or offline with no marker. */
+/** Fetches the public AI capability for a guest (never includes a key). */
+async function loadGuestAiCapability(): Promise<void> {
+  try {
+    const res = await fetch("/api/ai-capability", { cache: "no-store" });
+    if (!res.ok) return;
+    const capability = (await res.json()) as AiCapability;
+    setAiCapability({ ...capability, authenticated: false });
+  } catch {
+    // Offline: AI is unavailable anyway.
+  }
+}
+
+/**
+ * Resolves the current account, or null when signed out or offline with no
+ * marker. A null result means guest mode: local data is still usable but AI
+ * may only use a browser-supplied key.
+ */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   if (typeof window === "undefined") return null;
 
@@ -33,12 +49,13 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     const res = await fetch("/api/me", { cache: "no-store" });
     if (res.status === 401) {
       clearCurrentUser();
+      await loadGuestAiCapability();
       return null;
     }
     if (!res.ok) throw new Error(`me failed (${res.status})`);
     const user = (await res.json()) as CurrentUser;
     setCurrentUser(user.id);
-    setAiCapability(user.ai ?? null);
+    setAiCapability(user.ai ? { ...user.ai, authenticated: true } : null);
     return user;
   } catch {
     // Offline (or the server is unreachable): fall back to the last confirmed

@@ -39,6 +39,7 @@ export function SiteHeader() {
   const [theme, setTheme] = useResolvedTheme();
   const pathname = usePathname();
   const [user, setUser] = useState<CurrentUser | null>(null);
+  const [userLoaded, setUserLoaded] = useState(false);
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -70,7 +71,9 @@ export function SiteHeader() {
     if (isLogin) return;
     let cancelled = false;
     void getCurrentUser().then((next) => {
-      if (!cancelled) setUser(next);
+      if (cancelled) return;
+      setUser(next);
+      setUserLoaded(true);
     });
     return () => {
       cancelled = true;
@@ -108,8 +111,23 @@ export function SiteHeader() {
               </Link>
             ))}
             <div className="nav-user">
-              {user ? <span className="nav-username">{user.displayName}</span> : null}
-              <LogoutLink />
+              {user ? (
+                <>
+                  <span className="nav-username">{user.displayName}</span>
+                  <LogoutLink />
+                </>
+              ) : userLoaded ? (
+                <>
+                  <span className="nav-guest">{t("nav.guest")}</span>
+                  <Link
+                    href="/login"
+                    className="nav-link"
+                    onClick={() => setMenuPath(null)}
+                  >
+                    {t("nav.signIn")}
+                  </Link>
+                </>
+              ) : null}
             </div>
           </div>
         )}

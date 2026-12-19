@@ -18,8 +18,8 @@ function delay(ms: number): Promise<void> {
  * background on focus, tab visibility, navigation and local mutations.
  *
  * The account is resolved first so the per-user database is selected before
- * anything is read or written. If the session is gone the sync redirects to
- * /login and nothing from the previous account is rendered.
+ * anything is read or written. Without a session the app opens in guest mode:
+ * the guest database is local-only and sync becomes a no-op.
  */
 export function SyncProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -35,11 +35,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     const run = async (): Promise<boolean> => {
       const user = await getCurrentUser();
       if (!user) {
-        // No session and no offline marker: send the user to the login page
-        // instead of rendering a possibly foreign database.
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.assign("/login");
-        return false;
+        // Guest mode: keep the app usable with the local guest database.
+        return true;
       }
       // Do not make an offline cold start wait for a request that cannot succeed.
       if (typeof navigator !== "undefined" && !navigator.onLine) return true;

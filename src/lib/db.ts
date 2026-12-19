@@ -179,19 +179,22 @@ export async function deleteCustomList(id: string): Promise<void> {
 let instance: LearnDutchDB | undefined;
 let instanceName: string | undefined;
 
+/** Dedicated local database for guest mode (never synced to the server). */
+export const GUEST_DB = "learndutch-anonymous";
+
 /**
- * Opens the database for the signed-in account. Each account gets its own
- * IndexedDB, so two people sharing a device can never see each other's
- * progress (and the sync merge cannot copy one user's history into another's).
- *
- * Before a user is known (e.g. on the login page) this falls back to the
- * legacy unscoped database so the login screen never touches account data.
+ * Opens the database for the signed-in account, or the guest database when
+ * signed out. Each account gets its own IndexedDB, so two people sharing a
+ * device can never see each other's progress (and the sync merge cannot copy
+ * one user's history into another's). The guest database is separate from the
+ * legacy `learndutch` database that backup import reads manually.
  */
 export function getDb(): LearnDutchDB {
   if (typeof window === "undefined") {
     throw new Error("IndexedDB is only available in the browser");
   }
-  const name = activeUserId() ? `learndutch-${activeUserId()}` : "learndutch";
+  const id = activeUserId();
+  const name = id ? `learndutch-${id}` : GUEST_DB;
   if (!instance || instanceName !== name) {
     instance = new LearnDutchDB(name);
     instanceName = name;

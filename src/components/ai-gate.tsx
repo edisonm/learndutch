@@ -11,9 +11,15 @@ export function AiGate() {
   if (access.enabled || access.reason === "unknown") return null;
   return (
     <p className="alert">
-      {access.reason === "needs-key" ? t("ai.needKey") : t("ai.disabled")}{" "}
+      {access.reason === "needs-key"
+        ? t("ai.needKey")
+        : access.reason === "signin"
+          ? t("ai.needSignIn")
+          : t("ai.disabled")}{" "}
       {access.reason === "needs-key" ? (
         <Link href="/settings">{t("ai.openSettings")}</Link>
+      ) : access.reason === "signin" ? (
+        <Link href="/login">{t("nav.signIn")}</Link>
       ) : null}
     </p>
   );

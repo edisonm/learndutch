@@ -1097,7 +1097,9 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
         $res = t_http($base, 'POST', '/api/ai-test', [], $adminCookie);
         t_same(400, $res['status']);
         t_same(['error' => 'API key required. Add your key in Settings.'], $res['json']);
-        t_same(401, t_http($base, 'POST', '/api/chat', ['mode' => 'chat', 'messages' => [['role' => 'user', 'content' => 'Hoi']]])['status']);
+        $res = t_http($base, 'POST', '/api/chat', ['mode' => 'chat', 'messages' => [['role' => 'user', 'content' => 'Hoi']]]);
+        t_same(400, $res['status']);
+        t_same(['error' => 'API key required. Add your key in Settings.'], $res['json']);
         t_same(404, t_http($base, 'GET', '/api/nope', null, $adminCookie)['status']);
         t_same(405, t_http($base, 'GET', '/api/chat', null, $adminCookie)['status']);
         t_same(200, t_http($base, 'GET', '/api/state', null, $adminCookie)['status'], 'state GET is allowed');
@@ -1114,10 +1116,10 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
         $res = t_http($base, 'POST', '/api/install.php', ['token' => load_config()['setup']['token'], 'username' => 'x', 'displayName' => 'X', 'password' => T_TEST_PASSWORD]);
         t_same(410, $res['status']);
 
-        // Logout returns 303 to /login and clears the cookie.
+        // Logout returns 303 to the guest home page and clears the cookie.
         $res = t_http($base, 'GET', '/api/logout', null, $adminCookie);
         t_same(303, $res['status']);
-        t_same('/login', t_header($res, 'location'));
+        t_same('/', t_header($res, 'location'));
         $clearCookie = (string) t_set_cookie_header($res);
         t_contains('learndutch_session=', $clearCookie);
         t_true(str_contains($clearCookie, 'expires=') || str_contains($clearCookie, 'Max-Age=0'));
@@ -1146,6 +1148,12 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
         t_same(200, $res['status']);
         t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true], $res['json']['ai']);
         t_false(str_contains($res['body'], 'super-secret-server-key'), '/api/me must never leak the server key');
+        $res = t_http($bothBase, 'GET', '/api/ai-capability');
+        t_same(200, $res['status']);
+        t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true], $res['json']);
+        $res = t_http($bothBase, 'POST', '/api/chat', ['mode' => 'chat', 'messages' => [['role' => 'user', 'content' => 'Hoi']]]);
+        t_same(403, $res['status']);
+        t_same(['error' => 'Sign in to use the server AI key, or add your own API key in Settings.'], $res['json']);
     } finally {
         foreach ($servers as [$proc, $log, $stdin]) {
             if (is_resource($stdin)) {

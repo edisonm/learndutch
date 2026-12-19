@@ -107,13 +107,10 @@ function ai_chat_messages(stdClass $body): array
     ];
 }
 
-function handle_ai_chat(stdClass $body, string $userId): array
+function handle_ai_chat(stdClass $body, ?string $userId): array
 {
     $parsed = ai_chat_messages($body);
-    $ai = resolve_ai_request();
-    if ($ai['uses_server_key']) {
-        consume_ai_quota($userId);
-    }
+    $ai = resolve_ai_for_user($userId);
     $messages = array_merge(
         [['role' => 'system', 'content' => $parsed['system']]],
         $parsed['messages']
@@ -219,7 +216,7 @@ function ai_parse_cards(string $raw, string $deck, int $count, array $avoid): ar
     return $cards;
 }
 
-function handle_ai_generate(stdClass $body, string $userId): array
+function handle_ai_generate(stdClass $body, ?string $userId): array
 {
     $unit = unit_by_id(is_string($body->unit ?? null) ? $body->unit : null);
     if ($unit === null) {
@@ -245,10 +242,7 @@ function handle_ai_generate(stdClass $body, string $userId): array
     }
 
     $system = ai_generate_system_prompt($unit, $count, $avoid);
-    $ai = resolve_ai_request();
-    if ($ai['uses_server_key']) {
-        consume_ai_quota($userId);
-    }
+    $ai = resolve_ai_for_user($userId);
     $raw = complete_ai(
         $ai,
         [
@@ -374,7 +368,7 @@ function ai_parse_lesson(string $raw, array $unit): array
     ];
 }
 
-function handle_ai_generate_grammar(stdClass $body, string $userId): array
+function handle_ai_generate_grammar(stdClass $body, ?string $userId): array
 {
     $unit = unit_by_id(is_string($body->unit ?? null) ? $body->unit : null);
     if ($unit === null) {
@@ -386,10 +380,7 @@ function handle_ai_generate_grammar(stdClass $body, string $userId): array
     }
     $topic = (string) $grammar[random_int(0, count($grammar) - 1)];
     $system = ai_grammar_system_prompt($unit, $topic);
-    $ai = resolve_ai_request();
-    if ($ai['uses_server_key']) {
-        consume_ai_quota($userId);
-    }
+    $ai = resolve_ai_for_user($userId);
     $raw = complete_ai(
         $ai,
         [
@@ -501,7 +492,7 @@ function ai_parse_reading(string $raw, array $unit): array
     ];
 }
 
-function handle_ai_generate_reading(stdClass $body, string $userId): array
+function handle_ai_generate_reading(stdClass $body, ?string $userId): array
 {
     $unit = unit_by_id(is_string($body->unit ?? null) ? $body->unit : null);
     if ($unit === null) {
@@ -524,10 +515,7 @@ function handle_ai_generate_reading(stdClass $body, string $userId): array
         ? (string) $situations[random_int(0, count($situations) - 1)]
         : '';
     $system = ai_reading_system_prompt($unit, $situation, $avoidTitles);
-    $ai = resolve_ai_request();
-    if ($ai['uses_server_key']) {
-        consume_ai_quota($userId);
-    }
+    $ai = resolve_ai_for_user($userId);
     $raw = complete_ai(
         $ai,
         [
@@ -616,17 +604,14 @@ function ai_parse_preposition_sentences(string $raw): array
     return array_slice($valid, 0, AI_MAX_SENTENCES);
 }
 
-function handle_ai_generate_prepositions(stdClass $body, string $userId): array
+function handle_ai_generate_prepositions(stdClass $body, ?string $userId): array
 {
     $unit = unit_by_id(is_string($body->unit ?? null) ? $body->unit : null);
     if ($unit === null) {
         throw new HttpError('Unknown unit.', 400);
     }
     $system = ai_prepositions_system_prompt($unit);
-    $ai = resolve_ai_request();
-    if ($ai['uses_server_key']) {
-        consume_ai_quota($userId);
-    }
+    $ai = resolve_ai_for_user($userId);
     $raw = complete_ai(
         $ai,
         [
@@ -640,14 +625,14 @@ function handle_ai_generate_prepositions(stdClass $body, string $userId): array
     return ['sentences' => ai_parse_preposition_sentences($raw)];
 }
 
-function handle_ai_test(stdClass $body, string $userId): array
+function handle_ai_test(stdClass $body, ?string $userId): array
 {
     unset($body, $userId);
     $capability = ai_capability();
     if ($capability['mode'] === 'off') {
         throw new HttpError('AI is disabled on this server.', 503);
     }
-    $ai = resolve_ai_request();
+    $ai = resolve_ai_for_user($userId, false);
     $reply = complete_ai(
         $ai,
         [['role' => 'user', 'content' => 'Reply with OK.']],

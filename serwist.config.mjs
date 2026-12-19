@@ -14,7 +14,6 @@ export default serwist({
   dontCacheBustURLsMatching: /^\/_next\/static\//,
   globIgnores: [
     "out/api/**",
-    "out/login/**",
     "out/404.html",
     "out/404/**",
     "out/_not-found/**",

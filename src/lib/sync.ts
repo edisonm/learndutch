@@ -1,7 +1,7 @@
 import { applySnapshot, readSnapshot } from "./backup";
 import { mergeSnapshots } from "./merge";
 import { emptySnapshot, sanitizeSnapshot, type Snapshot } from "./snapshot";
-import { clearCurrentUser, getCurrentUser } from "./current-user";
+import { activeUserId, clearCurrentUser, getCurrentUser } from "./current-user";
 
 type ServerState = {
   rev: number;
@@ -20,9 +20,8 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(path, { cache: "no-store", ...init });
   if (res.status === 401) {
     clearCurrentUser();
-    // Not inside a React event handler, so there is no router to use here.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/login");
+    // Reload into guest mode; account and guest databases are kept separate.
+    if (typeof window !== "undefined") window.location.reload();
     throw new Error("Session expired.");
   }
   return res;
@@ -33,7 +32,8 @@ async function pullMergePush(): Promise<void> {
   // per-user database from it, so one user's data is never read for another.
   const user = await getCurrentUser();
   if (!user) {
-    throw new Error("Not signed in.");
+    // Guest mode: progress stays local and is never pushed to the server.
+    return;
   }
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -60,6 +60,9 @@ async function pullMergePush(): Promise<void> {
 
 /** Pulls the server copy, merges it locally, and pushes the result back. */
 export function syncNow(): Promise<void> {
+  if (typeof window !== "undefined" && !activeUserId()) {
+    return Promise.resolve();
+  }
   if (running) {
     pending = true;
     return running;
@@ -81,6 +84,7 @@ export function syncNow(): Promise<void> {
 /** Debounced background sync, safe to call from any mutation handler. */
 export function scheduleSync(delayMs = SYNC_DEBOUNCE_MS): void {
   if (typeof window === "undefined") return;
+  if (!activeUserId()) return;
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     timer = undefined;
