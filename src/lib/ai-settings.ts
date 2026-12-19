@@ -5,6 +5,11 @@ import {
   subscribeAiCapability,
   type AiCapability,
 } from "./ai-capability";
+import {
+  getIntranetKeyState,
+  useIntranetKeyState,
+  type IntranetKeyState,
+} from "./intranet-key";
 
 export const DEFAULT_AI_BASE_URL = "https://api.openai.com/v1";
 
@@ -21,13 +26,17 @@ export type AiSettings = {
 
 export type AiAccessReason = "ok" | "needs-key" | "signin" | "disabled" | "unknown";
 
+export type AiKeySource = "personal" | "intranet" | "server";
+
 export type AiAccess = {
   enabled: boolean;
   reason: AiAccessReason;
   capability: AiCapability | null;
   settings: AiSettings;
-  /** True when calls will use a user-supplied key instead of the server key. */
+  /** True when calls will use a browser-held key instead of the server key. */
   usesUserKey: boolean;
+  /** Which credential the request will use when enabled. */
+  keySource: AiKeySource | null;
 };
 
 let cachedSettings: AiSettings | null = null;
@@ -101,52 +110,97 @@ export function validateAiSettings(settings: AiSettings): "baseUrl" | "model" | 
 export function resolveAiAccess(
   capability: AiCapability | null,
   settings: AiSettings,
+  intranet: IntranetKeyState = getIntranetKeyState(),
 ): AiAccess {
-  const hasKey = settings.apiKey.trim().length > 0;
+  const hasPersonalKey = settings.apiKey.trim().length > 0;
+  const hasIntranetKey = intranet.status === "available" && intranet.credentials !== null;
+  const personal = (): AiAccess => ({
+    enabled: true,
+    reason: "ok",
+    capability,
+    settings,
+    usesUserKey: true,
+    keySource: "personal",
+  });
+  const companyIntranet = (): AiAccess => ({
+    enabled: true,
+    reason: "ok",
+    capability,
+    settings,
+    usesUserKey: true,
+    keySource: "intranet",
+  });
+  const denied = (reason: AiAccessReason, source: AiKeySource | null = null): AiAccess => ({
+    enabled: false,
+    reason,
+    capability,
+    settings,
+    usesUserKey: false,
+    keySource: source,
+  });
+
   if (!capability) {
-    return {
-      enabled: hasKey,
-      reason: hasKey ? "ok" : "unknown",
-      capability: null,
-      settings,
-      usesUserKey: hasKey,
-    };
+    if (hasPersonalKey) return personal();
+    if (hasIntranetKey) return companyIntranet();
+    return denied("unknown");
   }
   if (capability.mode === "off") {
-    return { enabled: false, reason: "disabled", capability, settings, usesUserKey: false };
+    return denied("disabled");
   }
   if (capability.authenticated === false) {
-    if (capability.allowUserKey && hasKey) {
-      return { enabled: true, reason: "ok", capability, settings, usesUserKey: true };
-    }
-    if (capability.allowUserKey) {
-      return { enabled: false, reason: "needs-key", capability, settings, usesUserKey: false };
-    }
-    return { enabled: false, reason: "signin", capability, settings, usesUserKey: false };
+    if (capability.allowUserKey && hasPersonalKey) return personal();
+    if (capability.allowUserKey) return denied("needs-key");
+    return denied("signin");
   }
-  const userAllowed = capability.allowUserKey && hasKey;
-  if (userAllowed) {
-    return { enabled: true, reason: "ok", capability, settings, usesUserKey: true };
+  if (capability.allowUserKey && hasPersonalKey) {
+    return personal();
+  }
+  if (capability.allowUserKey && capability.intranetKey) {
+    if (hasIntranetKey) return companyIntranet();
+    if (intranet.status === "loading" || intranet.status === "idle") {
+      return denied("unknown");
+    }
   }
   if (capability.serverKey) {
-    return { enabled: true, reason: "ok", capability, settings, usesUserKey: false };
+    return {
+      enabled: true,
+      reason: "ok",
+      capability,
+      settings,
+      usesUserKey: false,
+      keySource: "server",
+    };
   }
   if (capability.allowUserKey) {
-    return { enabled: false, reason: "needs-key", capability, settings, usesUserKey: false };
+    return denied("needs-key");
   }
-  return { enabled: false, reason: "disabled", capability, settings, usesUserKey: false };
+  return denied("disabled");
 }
 
-/** Headers for a user-supplied key request, or empty when user keys are disallowed. */
+/**
+ * Headers for a browser-held key request (personal key first, then the
+ * intranet company key), or empty when no browser key is available/allowed.
+ */
 export function aiRequestHeaders(settings?: AiSettings): Record<string, string> {
   const capability = getAiCapability();
   if (capability && !capability.allowUserKey) return {};
   const current = settings ?? getAiSettings();
-  if (!current.apiKey.trim()) return {};
+  let apiKey = current.apiKey.trim();
+  let baseUrl = current.baseUrl.trim() || DEFAULT_AI_BASE_URL;
+  let model = current.model.trim();
+  if (!apiKey && capability?.intranetKey) {
+    const intranet = getIntranetKeyState();
+    if (intranet.status === "available" && intranet.credentials) {
+      apiKey = intranet.credentials.apiKey;
+      baseUrl = intranet.credentials.baseUrl;
+      model = intranet.credentials.model;
+    }
+  }
+  if (!apiKey) return {};
   return {
-    Authorization: `Bearer ${current.apiKey.trim()}`,
-    "X-AI-Base-URL": current.baseUrl.trim() || DEFAULT_AI_BASE_URL,
-    "X-AI-Model": current.model.trim(),
+    Authorization: `Bearer ${apiKey}`,
+    "X-AI-Base-URL": baseUrl,
+    "X-AI-Model": model,
   };
 }
 
@@ -170,5 +224,6 @@ export function useAiAccess(): AiAccess {
     getAiCapability,
     getAiCapability,
   );
-  return resolveAiAccess(capability, settings);
+  const intranet = useIntranetKeyState();
+  return resolveAiAccess(capability, settings, intranet);
 }

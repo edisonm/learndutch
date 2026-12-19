@@ -10,6 +10,10 @@ export type AiCapability = {
   serverKey: boolean;
   /** Users may save a personal key in this browser. */
   allowUserKey: boolean;
+  /** Signed-in users on the intranet may fetch the company key. */
+  intranetKey?: boolean;
+  /** Intranet-only endpoint URL; only present for signed-in users. */
+  intranetKeyUrl?: string;
   /** False for guest mode; guests may only use their own key. */
   authenticated?: boolean;
 };

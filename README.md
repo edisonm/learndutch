@@ -142,19 +142,42 @@ Configuration keys in `learndutch-config.php`:
 | `ai.daily_limit` | Per-user daily server-key call cap (default 100; `0` disables the cap). |
 | `ai.timeout_seconds` | Upstream request timeout. |
 | `ai.allow_private_base_url` | Only enable for a trusted private gateway; by default private/loopback destinations are rejected. |
+| `ai.intranet_key_url` | Optional intranet-only endpoint serving the company key to signed-in browsers on the intranet. Keep `ai.key` empty on the public server. |
 | `setup.token` | One-time token for `api/install.php`. |
 
 Environment variables `DB_HOST`, `DB_PORT`, `DB_SOCKET`, `DB_NAME`, `DB_USER`,
 `DB_PASS`, `AUTH_SECRET`, `AUTH_COOKIE_SECURE`, `AI_MODE`, `AI_API_KEY`,
 `AI_BASE_URL`, `AI_MODEL`, `AI_REASONING_EFFORT`, `AI_DAILY_LIMIT`,
-`AI_TIMEOUT_SECONDS`, `AI_ALLOW_PRIVATE_BASE_URL` and `SETUP_TOKEN` override
-the config file when set by the host. See `.env.example`.
+`AI_TIMEOUT_SECONDS`, `AI_ALLOW_PRIVATE_BASE_URL`, `AI_INTRANET_KEY_URL` and
+`SETUP_TOKEN` override the config file when set by the host. See `.env.example`.
 
 Browser-supplied keys (BYOK) are stored only in the browser's `localStorage`,
 scoped per account (or to the guest namespace when signed out), and sent over
 HTTPS in the `Authorization` header to the same-origin API. They are kept in memory only for the upstream request and are
 never written to MySQL, logs or a config file. The `/api/me` response reports
-only capabilities (`mode`, `serverKey`, `allowUserKey`), never a key.
+only capabilities (`mode`, `serverKey`, `allowUserKey`, `intranetKey`), never a
+key. The intranet endpoint URL is only included for signed-in users.
+
+### Company intranet key
+
+To keep the company API key off the public web server, host it in the
+standalone PHP endpoint in [`intranet/`](intranet/README.md) on your intranet
+server. The public deployment runs with `ai.mode = byok` (or `both`), an empty
+`ai.key`, and:
+
+```php
+'ai' => [
+    'intranet_key_url' => 'https://intranet.example.com/learndutch/ai-key.php',
+],
+```
+
+When a signed-in user loads the app, the browser tries to fetch the key from
+that intranet URL with a short timeout. If reachable, the app uses it as a
+transient managed BYOK key; off the intranet it falls back to a saved personal
+key or asks for one. Guests never fetch it, and a saved personal key takes
+precedence over the intranet key. The intranet key is held in browser memory
+only and is re-fetched on reload. It passes through the public PHP API per
+request like BYOK, so `ai.daily_limit` does not apply to it.
 
 AI features are optional. Without a key (or with mode `off`), the static
 curriculum, flashcards, grammar, quiz, verbs and prepositions still work.
@@ -220,6 +243,9 @@ have the right to use.
 - Accounts, snapshots and AI usage counts are stored in MySQL.
 - AI requests send only the current unit, level and the exercise text you are
   working on. Custom lists are never included.
+- Company intranet keys are fetched only by signed-in browsers on the intranet,
+  kept in memory, and never stored in the database, `localStorage` or logs on
+  the public server.
 - There is no analytics or third-party tracking.
 
 ## Tests
@@ -238,7 +264,8 @@ The test suite covers session signing, snapshot sanitisation, password
 hashing, MySQL schema/users/admin guards, rate limiting, state optimistic
 concurrency, AI mode resolution, SSRF checks, quota, AI parsers, a mock
 provider integration and the HTTP API routes. The runner refuses to wipe a
-database whose name does not end in `_test`.
+database whose name does not end in `_test`. Run the standalone intranet
+endpoint tests (no database needed) with `npm run test:intranet`.
 
 Lint with `npm run lint`.
 

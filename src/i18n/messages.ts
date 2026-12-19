@@ -258,9 +258,21 @@ const en = {
   "ai.introServer": "AI features are provided by this server using its own API key.",
   "ai.introBoth":
     "AI features are provided by this server. You can optionally use your own API key instead; it is stored only in this browser for this account.",
+  "ai.introIntranet":
+    "AI features use the company AI key while you are connected to the company intranet. You can optionally save your own key below.",
   "ai.modeServer": "Server-managed",
+  "ai.modeIntranet": "Company intranet",
   "ai.modeByok": "Your key required",
   "ai.modeOff": "Disabled",
+  "ai.intranetActive": "Using the company intranet AI key. Nothing to enter here.",
+  "ai.intranetActiveOverride":
+    "A company intranet AI key is available. Your saved personal key takes precedence; remove it to use the company key.",
+  "ai.intranetChecking": "Checking for the company intranet AI key…",
+  "ai.intranetUnavailable":
+    "The company intranet AI key is not available. Connect to the company intranet or use your own key.",
+  "ai.intranetRetry": "Retry intranet key",
+  "ai.usingIntranet": "Current mode: company intranet AI key.",
+  "ai.optionalOverrideIntranet": "Leave the key field empty to use the company intranet AI key.",
   "ai.serverManaged": "This server is configured with its own AI key. Nothing to enter here.",
   "ai.useOwn": "Use my own API key",
   "ai.key": "API key",
@@ -583,9 +595,21 @@ const es: Messages = {
   "ai.introServer": "Las funciones de IA las proporciona este servidor con su propia clave API.",
   "ai.introBoth":
     "Las funciones de IA las proporciona este servidor. Opcionalmente puedes usar tu propia clave API; solo se guarda en este navegador para esta cuenta.",
+  "ai.introIntranet":
+    "Las funciones de IA usan la clave de IA de la empresa mientras estás conectado a la intranet de la empresa. Opcionalmente puedes guardar tu propia clave abajo.",
   "ai.modeServer": "Gestionada por el servidor",
+  "ai.modeIntranet": "Intranet de la empresa",
   "ai.modeByok": "Se requiere tu clave",
   "ai.modeOff": "Desactivada",
+  "ai.intranetActive": "Usando la clave de IA de la intranet de la empresa. No hay nada que introducir aquí.",
+  "ai.intranetActiveOverride":
+    "Hay una clave de IA de la intranet de la empresa disponible. Tu clave personal guardada tiene prioridad; elimínala para usar la clave de la empresa.",
+  "ai.intranetChecking": "Comprobando la clave de IA de la intranet de la empresa…",
+  "ai.intranetUnavailable":
+    "La clave de IA de la intranet de la empresa no está disponible. Conéctate a la intranet de la empresa o usa tu propia clave.",
+  "ai.intranetRetry": "Reintentar clave de intranet",
+  "ai.usingIntranet": "Modo actual: clave de IA de la intranet de la empresa.",
+  "ai.optionalOverrideIntranet": "Deja la clave vacía para usar la clave de IA de la intranet de la empresa.",
   "ai.serverManaged": "Este servidor tiene su propia clave de IA. No hay nada que introducir aquí.",
   "ai.useOwn": "Usar mi propia clave API",
   "ai.key": "Clave API",
@@ -904,9 +928,21 @@ const nl: Messages = {
   "ai.introServer": "AI-functies worden geleverd door deze server met zijn eigen API-sleutel.",
   "ai.introBoth":
     "AI-functies worden geleverd door deze server. Je kunt optioneel je eigen API-sleutel gebruiken; die wordt alleen in deze browser voor dit account bewaard.",
+  "ai.introIntranet":
+    "AI-functies gebruiken de AI-sleutel van het bedrijf terwijl je verbonden bent met het bedrijfsintranet. Je kunt hieronder optioneel je eigen sleutel opslaan.",
   "ai.modeServer": "Beheerd door de server",
+  "ai.modeIntranet": "Bedrijfsintranet",
   "ai.modeByok": "Je sleutel nodig",
   "ai.modeOff": "Uitgeschakeld",
+  "ai.intranetActive": "De AI-sleutel van het bedrijfsintranet wordt gebruikt. Je hoeft hier niets in te vullen.",
+  "ai.intranetActiveOverride":
+    "Er is een AI-sleutel van het bedrijfsintranet beschikbaar. Je opgeslagen persoonlijke sleutel heeft voorrang; verwijder die om de bedrijfssleutel te gebruiken.",
+  "ai.intranetChecking": "De AI-sleutel van het bedrijfsintranet wordt gezocht…",
+  "ai.intranetUnavailable":
+    "De AI-sleutel van het bedrijfsintranet is niet beschikbaar. Maak verbinding met het bedrijfsintranet of gebruik je eigen sleutel.",
+  "ai.intranetRetry": "Intranetsleutel opnieuw proberen",
+  "ai.usingIntranet": "Huidige modus: AI-sleutel van het bedrijfsintranet.",
+  "ai.optionalOverrideIntranet": "Laat het sleutelveld leeg om de AI-sleutel van het bedrijfsintranet te gebruiken.",
   "ai.serverManaged": "Deze server heeft een eigen AI-sleutel. Je hoeft hier niets in te vullen.",
   "ai.useOwn": "Mijn eigen API-sleutel gebruiken",
   "ai.key": "API-sleutel",

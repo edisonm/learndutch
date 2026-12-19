@@ -39,6 +39,12 @@ This is a self-hosted application. Relevant issues include:
   modes, user keys are stored in browser `localStorage` scoped per account and
   sent over HTTPS in the `Authorization` header; they are never written to
   MySQL or logs. The API reports only capabilities in `/api/me`, never a key.
+- For an intranet-hosted company key, keep the key on the intranet endpoint
+  (`intranet/`) with a restrictive origin allowlist, HTTPS and an intranet-only
+  network boundary; never put it in `learndutch-config.php`, static files or
+  the repository. The public server exposes the endpoint URL only to signed-in
+  users in `/api/me`; guests never see it or fetch it. The browser holds the
+  fetched key in memory only.
 - Keep `ai.allow_private_base_url` disabled unless you deliberately use a
   trusted private AI gateway. User-supplied base URLs must be HTTPS, public
   IPs, no custom ports/credentials/queries, and redirects are not followed.

@@ -95,6 +95,9 @@ function default_config(): array
             'daily_limit' => 100,
             'timeout_seconds' => 120,
             'allow_private_base_url' => false,
+            // Optional intranet endpoint that serves the company key to
+            // signed-in browsers on the intranet. Not a secret itself.
+            'intranet_key_url' => '',
         ],
         'setup' => [
             'token' => '',
@@ -133,6 +136,7 @@ function apply_config_env(array &$config): void
         'AI_DAILY_LIMIT' => ['ai', 'daily_limit', 'int'],
         'AI_TIMEOUT_SECONDS' => ['ai', 'timeout_seconds', 'int'],
         'AI_ALLOW_PRIVATE_BASE_URL' => ['ai', 'allow_private_base_url', 'bool'],
+        'AI_INTRANET_KEY_URL' => ['ai', 'intranet_key_url', 'string'],
         'SETUP_TOKEN' => ['setup', 'token', 'string'],
     ];
 
@@ -186,6 +190,36 @@ function normalize_config(array &$config): void
         ? max(1, min(300, (int) $timeout))
         : 120;
     $config['ai']['allow_private_base_url'] = (bool) ($config['ai']['allow_private_base_url'] ?? false);
+    $config['ai']['intranet_key_url'] = normalize_intranet_key_url(
+        (string) ($config['ai']['intranet_key_url'] ?? '')
+    );
 
     $config['setup']['token'] = (string) ($config['setup']['token'] ?? '');
+}
+
+/**
+ * Accepts an HTTPS URL, or HTTP only for local development on loopback.
+ * Returns an empty string for invalid values so a bad config cannot leak or
+ * break the rest of the API.
+ */
+function normalize_intranet_key_url(string $url): string
+{
+    $url = trim($url);
+    if ($url === '' || strlen($url) > 2048 || preg_match('/[\x00-\x20\x7f]/', $url) === 1) {
+        return '';
+    }
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+        return '';
+    }
+    if (isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
+        return '';
+    }
+    $scheme = strtolower((string) $parts['scheme']);
+    $host = strtolower((string) $parts['host']);
+    $loopback = in_array(trim($host, '[]'), ['localhost', '127.0.0.1', '::1'], true);
+    if ($scheme !== 'https' && !($scheme === 'http' && $loopback)) {
+        return '';
+    }
+    return $url;
 }

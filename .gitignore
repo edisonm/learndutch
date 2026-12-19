@@ -53,5 +53,6 @@ next-env.d.ts
 # Local PHP backend secrets and generated build inputs
 /learndutch-config.php
 /api/config.php
+/intranet/config.php
 /api/content.json
 /api/tests/.tmp/

@@ -113,6 +113,7 @@ return [
         'daily_limit' => 100,
         'timeout_seconds' => 120,
         'allow_private_base_url' => false,
+        'intranet_key_url' => '',
     ],
     'setup' => [
         // openssl rand -base64 24
@@ -135,6 +136,11 @@ Notes:
     with the daily limit.
 - Set `ai.key`, `ai.model` and `ai.base_url` for company/server-key deployments.
   Never put the server key in the static files or repository.
+- To keep the company key off this public server, deploy the standalone PHP
+  endpoint in `intranet/` on an intranet web server (see `intranet/README.md`),
+  keep `ai.mode` as `byok` with an empty `ai.key`, and set
+  `ai.intranet_key_url` (or `AI_INTRANET_KEY_URL`) to that endpoint's HTTPS URL.
+  Signed-in users on the intranet fetch it automatically.
 - Keep the config file permissions restrictive (`0600` if File Manager allows
   it). Since it returns a PHP array it prints nothing if requested over HTTP,
   but it should still live outside web roots.

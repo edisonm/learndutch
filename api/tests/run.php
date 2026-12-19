@@ -569,6 +569,7 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
     $cfg['ai']['base_url'] = 'https://api.openai.com/v1';
     $cfg['ai']['reasoning_effort'] = '';
     $cfg['ai']['allow_private_base_url'] = false;
+    $cfg['ai']['intranet_key_url'] = '';
     t_headers();
 
     t_true(ip_is_public('8.8.8.8'));
@@ -586,7 +587,7 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
 
     // off: nothing is allowed, even with a full set of headers.
     $cfg['ai']['mode'] = 'off';
-    t_same(['mode' => 'off', 'serverKey' => false, 'allowUserKey' => false], ai_capability());
+    t_same(['mode' => 'off', 'serverKey' => false, 'allowUserKey' => false, 'intranetKey' => false], ai_capability());
     t_headers('user-key', 'https://api.openai.com/v1', 'gpt-test');
     t_expect_http(fn () => resolve_ai_request(), 503);
 
@@ -594,7 +595,23 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
     $cfg['ai']['mode'] = 'byok';
     $cfg['ai']['key'] = 'server-key';
     $cfg['ai']['model'] = 'server-model';
-    t_same(['mode' => 'byok', 'serverKey' => false, 'allowUserKey' => true], ai_capability());
+    t_same(['mode' => 'byok', 'serverKey' => false, 'allowUserKey' => true, 'intranetKey' => false], ai_capability());
+    // Intranet key URL is advertised only to authenticated callers in byok/both.
+    $cfg['ai']['intranet_key_url'] = 'https://intranet.example.test/learndutch/ai-key.php';
+    t_same([
+        'mode' => 'byok',
+        'serverKey' => false,
+        'allowUserKey' => true,
+        'intranetKey' => true,
+        'intranetKeyUrl' => 'https://intranet.example.test/learndutch/ai-key.php',
+    ], ai_capability(true));
+    t_same([
+        'mode' => 'byok',
+        'serverKey' => false,
+        'allowUserKey' => true,
+        'intranetKey' => false,
+    ], ai_capability());
+    $cfg['ai']['intranet_key_url'] = '';
     t_headers();
     t_expect_http(fn () => resolve_ai_request(), 400);
     t_headers('user-key', null, null);
@@ -627,7 +644,7 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
 
     // server: uses the server key, ignores any user key.
     $cfg['ai']['mode'] = 'server';
-    t_same(['mode' => 'server', 'serverKey' => true, 'allowUserKey' => false], ai_capability());
+    t_same(['mode' => 'server', 'serverKey' => true, 'allowUserKey' => false, 'intranetKey' => false], ai_capability());
     t_headers('ignored-user-key', 'https://evil.example/v1', 'ignored-model');
     $ai = resolve_ai_request();
     t_same('server-key', $ai['key']);
@@ -637,7 +654,7 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
 
     // server without key/model is unavailable instead of falling back to BYOK.
     $cfg['ai']['key'] = '';
-    t_same(['mode' => 'server', 'serverKey' => false, 'allowUserKey' => false], ai_capability());
+    t_same(['mode' => 'server', 'serverKey' => false, 'allowUserKey' => false, 'intranetKey' => false], ai_capability());
     t_headers('user-key', 'https://api.openai.com/v1', 'user-model');
     t_expect_http(fn () => resolve_ai_request(), 503);
 
@@ -654,7 +671,7 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
     $cfg['ai']['mode'] = 'both';
     $cfg['ai']['base_url'] = 'https://api.openai.com/v1';
     $cfg['ai']['allow_private_base_url'] = false;
-    t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true], ai_capability());
+    t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true, 'intranetKey' => false], ai_capability());
     t_headers('user-key', 'https://api.openai.com/v1', 'user-model');
     $ai = resolve_ai_request();
     t_same('user-key', $ai['key']);
@@ -666,13 +683,32 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
 
     // both with no server key still allows a user key, but requires one.
     $cfg['ai']['key'] = '';
-    t_same(['mode' => 'both', 'serverKey' => false, 'allowUserKey' => true], ai_capability());
+    t_same(['mode' => 'both', 'serverKey' => false, 'allowUserKey' => true, 'intranetKey' => false], ai_capability());
     t_expect_http(fn () => resolve_ai_request(), 400);
     t_headers('user-key', 'https://api.openai.com/v1', 'user-model');
     $ai = resolve_ai_request();
     t_same('user-key', $ai['key']);
     t_reset_ai_config();
     t_headers();
+});
+
+t_test('intranet key URL config accepts HTTPS/loopback and rejects unsafe values', function (): void {
+    $cases = [
+        ['https://intranet.example.test/learndutch/ai-key.php', 'https://intranet.example.test/learndutch/ai-key.php'],
+        ['http://localhost:8080/ai-key.php', 'http://localhost:8080/ai-key.php'],
+        ['http://127.0.0.1:8080/ai-key.php', 'http://127.0.0.1:8080/ai-key.php'],
+        ['http://intranet.example.test/ai-key.php', ''],
+        ['https://user:pass@intranet.example.test/ai-key.php', ''],
+        ['https://intranet.example.test/ai-key.php?x=1', ''],
+        ['not a url', ''],
+        ['', ''],
+    ];
+    foreach ($cases as [$input, $expected]) {
+        $config = default_config();
+        $config['ai']['intranet_key_url'] = $input;
+        normalize_config($config);
+        t_same($expected, $config['ai']['intranet_key_url'], 'normalized ' . var_export($input, true));
+    }
 });
 
 t_test('AI quota counts only server-key usage and resets by UTC day', function (): void {
@@ -1132,7 +1168,7 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
         t_same(503, $res['status']);
         t_same(['error' => 'AI is disabled on this server.'], $res['json']);
         $res = t_http($offBase, 'GET', '/api/me', null, $adminCookie);
-        t_same(['mode' => 'off', 'serverKey' => false, 'allowUserKey' => false], $res['json']['ai']);
+        t_same(['mode' => 'off', 'serverKey' => false, 'allowUserKey' => false, 'intranetKey' => false], $res['json']['ai']);
         $res = t_http($offBase, 'POST', '/api/ai-test', [], $adminCookie);
         t_same(503, $res['status']);
 
@@ -1146,14 +1182,45 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
         $bothBase = 'http://127.0.0.1:' . $bothPort;
         $res = t_http($bothBase, 'GET', '/api/me', null, $adminCookie);
         t_same(200, $res['status']);
-        t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true], $res['json']['ai']);
+        t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true, 'intranetKey' => false], $res['json']['ai']);
         t_false(str_contains($res['body'], 'super-secret-server-key'), '/api/me must never leak the server key');
         $res = t_http($bothBase, 'GET', '/api/ai-capability');
         t_same(200, $res['status']);
-        t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true], $res['json']);
+        t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true, 'intranetKey' => false], $res['json']);
         $res = t_http($bothBase, 'POST', '/api/chat', ['mode' => 'chat', 'messages' => [['role' => 'user', 'content' => 'Hoi']]]);
         t_same(403, $res['status']);
         t_same(['error' => 'Sign in to use the server AI key, or add your own API key in Settings.'], $res['json']);
+
+        // Intranet key endpoint URL is only exposed to signed-in /api/me.
+        [$intraProc, $intraLog, $intraPort, $intraStdin] = t_start_server(dirname(__DIR__) . '/dev-router.php', [
+            'AI_MODE' => 'byok',
+            'AI_API_KEY' => '',
+            'AI_INTRANET_KEY_URL' => 'https://intranet.example.test/learndutch/ai-key.php',
+        ]);
+        $servers[] = [$intraProc, $intraLog, $intraStdin];
+        $intraBase = 'http://127.0.0.1:' . $intraPort;
+        $res = t_http($intraBase, 'GET', '/api/me', null, $adminCookie);
+        t_same(200, $res['status']);
+        t_same([
+            'mode' => 'byok',
+            'serverKey' => false,
+            'allowUserKey' => true,
+            'intranetKey' => true,
+            'intranetKeyUrl' => 'https://intranet.example.test/learndutch/ai-key.php',
+        ], $res['json']['ai']);
+        t_false(str_contains($res['body'], 'super-secret-server-key'), '/api/me must never leak a server key');
+        $res = t_http($intraBase, 'GET', '/api/ai-capability');
+        t_same(200, $res['status']);
+        t_same([
+            'mode' => 'byok',
+            'serverKey' => false,
+            'allowUserKey' => true,
+            'intranetKey' => false,
+        ], $res['json']);
+        t_false(
+            str_contains($res['body'], 'intranet.example.test'),
+            'guest capability must not reveal the intranet URL'
+        );
     } finally {
         foreach ($servers as [$proc, $log, $stdin]) {
             if (is_resource($stdin)) {

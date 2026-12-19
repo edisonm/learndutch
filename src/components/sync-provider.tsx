@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { syncNow } from "@/lib/sync";
 import { getCurrentUser } from "@/lib/current-user";
+import { retryIntranetKey } from "@/lib/intranet-key";
 import { isLoginPath } from "@/lib/paths";
 
 const INITIAL_SYNC_TIMEOUT_MS = 1500;
@@ -62,13 +63,17 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     const onVisibility = () => {
       if (document.visibilityState === "visible") run();
     };
+    const onOnline = () => {
+      retryIntranetKey();
+      run();
+    };
 
     window.addEventListener("focus", run);
-    window.addEventListener("online", run);
+    window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.removeEventListener("focus", run);
-      window.removeEventListener("online", run);
+      window.removeEventListener("online", onOnline);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [pathname, onLogin]);

@@ -12,17 +12,28 @@ function ai_settings(): array
         && $cfg['model'] !== ''
         && $cfg['base_url'] !== '';
     $cfg['server_ready'] = $serverReady;
+    $cfg['intranet_key_enabled'] = in_array($mode, ['byok', 'both'], true)
+        && ($cfg['intranet_key_url'] ?? '') !== '';
     return $cfg;
 }
 
-function ai_capability(): array
+/**
+ * Advertises AI capabilities; never includes any key. The intranet endpoint
+ * URL is only included for authenticated callers (`/api/me`), not guests.
+ */
+function ai_capability(bool $includeIntranet = false): array
 {
     $cfg = ai_settings();
-    return [
+    $capability = [
         'mode' => $cfg['mode'],
         'serverKey' => (bool) $cfg['server_ready'],
         'allowUserKey' => in_array($cfg['mode'], ['byok', 'both'], true),
+        'intranetKey' => $includeIntranet && (bool) ($cfg['intranet_key_enabled'] ?? false),
     ];
+    if ($capability['intranetKey']) {
+        $capability['intranetKeyUrl'] = (string) $cfg['intranet_key_url'];
+    }
+    return $capability;
 }
 
 function bearer_key_from_header(?string $header): string

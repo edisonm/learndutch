@@ -78,7 +78,7 @@ function handle_me(): array
         'username' => $user['username'],
         'displayName' => $user['displayName'],
         'role' => $user['role'],
-        'ai' => ai_capability(),
+        'ai' => ai_capability(true),
     ];
 }
 

@@ -45,6 +45,10 @@ return [
         'timeout_seconds' => 120,
         // Only enable for a trusted company gateway that uses private addresses.
         'allow_private_base_url' => false,
+        // Optional intranet-only endpoint serving the company AI key to
+        // signed-in browsers on the intranet. Keep 'key' empty here. Example:
+        // 'https://intranet.example.com/learndutch/ai-key.php'
+        'intranet_key_url' => '',
     ],
     'setup' => [
         // Required by api/install.php. Generate with: openssl rand -base64 24
