@@ -123,7 +123,7 @@ function t_wipe(): void
 {
     $pdo = db();
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-    foreach (['users', 'user_state', 'ai_usage', 'login_attempts'] as $table) {
+    foreach (['users', 'user_ai_keys', 'user_state', 'ai_usage', 'login_attempts'] as $table) {
         $pdo->exec("TRUNCATE TABLE `{$table}`");
     }
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
@@ -490,6 +490,41 @@ t_test('mysql schema, users, admin guards and session version bumps', function (
     $public = public_user($admin2);
     t_false(array_key_exists('passwordHash', $public));
     t_false(array_key_exists('sessionVersion', $public));
+    t_same(false, $public['aiKeySet']);
+    t_same(null, $public['aiModel']);
+
+    t_expect_http(fn () => validate_ai_api_key_input(''), 400, 'invalidAiKey');
+    t_expect_http(fn () => validate_ai_api_key_input("bad key"), 400, 'invalidAiKey');
+    t_expect_http(fn () => validate_ai_api_key_input(123), 400, 'invalidAiKey');
+    t_same(null, validate_ai_model_input(''));
+    t_same('my-model', validate_ai_model_input('  my-model  '));
+    t_expect_http(fn () => validate_ai_model_input(str_repeat('m', 201)), 400, 'invalidAiModel');
+    t_expect_http(fn () => validate_ai_model_input("bad\nmodel"), 400, 'invalidAiModel');
+
+    update_user_ai_credentials($admin2['id'], true, 'sk-assigned-1', true, 'assigned-model');
+    $withAi = find_user_by_id($admin2['id']);
+    t_true($withAi !== null && $withAi['aiKeySet'] === true);
+    t_same('assigned-model', $withAi['aiModel']);
+    $publicAi = public_user($withAi);
+    t_false(array_key_exists('apiKey', $publicAi));
+    t_false(str_contains(json_encode_throw($publicAi), 'sk-assigned-1'));
+
+    update_user_ai_credentials($admin2['id'], false, null, true, null);
+    $withAi = find_user_by_id($admin2['id']);
+    t_true($withAi !== null && $withAi['aiKeySet'] === true, 'omitting key keeps it');
+    t_same(null, $withAi['aiModel']);
+    update_user_ai_credentials($admin2['id'], true, 'sk-assigned-2', false, null);
+    t_same('sk-assigned-2', user_ai_credentials($admin2['id'])['apiKey'] ?? null);
+    update_user_ai_credentials($admin2['id'], true, null, true, null);
+    t_same(null, user_ai_credentials($admin2['id']));
+    t_same(false, find_user_by_id($admin2['id'])['aiKeySet']);
+
+    $otherTmp = create_user(['username' => 'cascade', 'displayName' => 'Cascade', 'password' => T_TEST_PASSWORD]);
+    update_user_ai_credentials($otherTmp['id'], true, 'sk-cascade-user', false, null);
+    delete_user($otherTmp['id']);
+    $stmtKeys = db()->prepare('SELECT COUNT(*) FROM user_ai_keys WHERE user_id = ?');
+    $stmtKeys->execute([$otherTmp['id']]);
+    t_same('0', (string) $stmtKeys->fetchColumn(), 'deleting a user removes the assigned key');
 });
 
 t_test('login rate limits are stored in mysql and expire', function (): void {
@@ -569,7 +604,8 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
     $cfg['ai']['base_url'] = 'https://api.openai.com/v1';
     $cfg['ai']['reasoning_effort'] = '';
     $cfg['ai']['allow_private_base_url'] = false;
-    $cfg['ai']['intranet_key_url'] = '';
+    $cfg['ai']['intranet_base_url'] = '';
+    $cfg['ai']['intranet_model'] = '';
     t_headers();
 
     t_true(ip_is_public('8.8.8.8'));
@@ -587,7 +623,7 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
 
     // off: nothing is allowed, even with a full set of headers.
     $cfg['ai']['mode'] = 'off';
-    t_same(['mode' => 'off', 'serverKey' => false, 'allowUserKey' => false, 'intranetKey' => false], ai_capability());
+    t_same(['mode' => 'off', 'serverKey' => false, 'allowUserKey' => false, 'assignedAi' => false], ai_capability());
     t_headers('user-key', 'https://api.openai.com/v1', 'gpt-test');
     t_expect_http(fn () => resolve_ai_request(), 503);
 
@@ -595,23 +631,19 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
     $cfg['ai']['mode'] = 'byok';
     $cfg['ai']['key'] = 'server-key';
     $cfg['ai']['model'] = 'server-model';
-    t_same(['mode' => 'byok', 'serverKey' => false, 'allowUserKey' => true, 'intranetKey' => false], ai_capability());
-    // Intranet key URL is advertised only to authenticated callers in byok/both.
-    $cfg['ai']['intranet_key_url'] = 'https://intranet.example.test/learndutch/ai-key.php';
+    t_same(['mode' => 'byok', 'serverKey' => false, 'allowUserKey' => true, 'assignedAi' => false], ai_capability());
     t_same([
         'mode' => 'byok',
         'serverKey' => false,
         'allowUserKey' => true,
-        'intranetKey' => true,
-        'intranetKeyUrl' => 'https://intranet.example.test/learndutch/ai-key.php',
+        'assignedAi' => true,
     ], ai_capability(true));
     t_same([
         'mode' => 'byok',
         'serverKey' => false,
         'allowUserKey' => true,
-        'intranetKey' => false,
+        'assignedAi' => false,
     ], ai_capability());
-    $cfg['ai']['intranet_key_url'] = '';
     t_headers();
     t_expect_http(fn () => resolve_ai_request(), 400);
     t_headers('user-key', null, null);
@@ -644,7 +676,7 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
 
     // server: uses the server key, ignores any user key.
     $cfg['ai']['mode'] = 'server';
-    t_same(['mode' => 'server', 'serverKey' => true, 'allowUserKey' => false, 'intranetKey' => false], ai_capability());
+    t_same(['mode' => 'server', 'serverKey' => true, 'allowUserKey' => false, 'assignedAi' => false], ai_capability());
     t_headers('ignored-user-key', 'https://evil.example/v1', 'ignored-model');
     $ai = resolve_ai_request();
     t_same('server-key', $ai['key']);
@@ -654,7 +686,7 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
 
     // server without key/model is unavailable instead of falling back to BYOK.
     $cfg['ai']['key'] = '';
-    t_same(['mode' => 'server', 'serverKey' => false, 'allowUserKey' => false, 'intranetKey' => false], ai_capability());
+    t_same(['mode' => 'server', 'serverKey' => false, 'allowUserKey' => false, 'assignedAi' => false], ai_capability());
     t_headers('user-key', 'https://api.openai.com/v1', 'user-model');
     t_expect_http(fn () => resolve_ai_request(), 503);
 
@@ -671,7 +703,7 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
     $cfg['ai']['mode'] = 'both';
     $cfg['ai']['base_url'] = 'https://api.openai.com/v1';
     $cfg['ai']['allow_private_base_url'] = false;
-    t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true, 'intranetKey' => false], ai_capability());
+    t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true, 'assignedAi' => false], ai_capability());
     t_headers('user-key', 'https://api.openai.com/v1', 'user-model');
     $ai = resolve_ai_request();
     t_same('user-key', $ai['key']);
@@ -683,7 +715,7 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
 
     // both with no server key still allows a user key, but requires one.
     $cfg['ai']['key'] = '';
-    t_same(['mode' => 'both', 'serverKey' => false, 'allowUserKey' => true, 'intranetKey' => false], ai_capability());
+    t_same(['mode' => 'both', 'serverKey' => false, 'allowUserKey' => true, 'assignedAi' => false], ai_capability());
     t_expect_http(fn () => resolve_ai_request(), 400);
     t_headers('user-key', 'https://api.openai.com/v1', 'user-model');
     $ai = resolve_ai_request();
@@ -692,22 +724,30 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
     t_headers();
 });
 
-t_test('intranet key URL config accepts HTTPS/loopback and rejects unsafe values', function (): void {
+t_test('assigned LiteLLM URL and model config accept HTTPS and reject unsafe values', function (): void {
     $cases = [
-        ['https://intranet.example.test/learndutch/ai-key.php', 'https://intranet.example.test/learndutch/ai-key.php'],
-        ['http://localhost:8080/ai-key.php', 'http://localhost:8080/ai-key.php'],
-        ['http://127.0.0.1:8080/ai-key.php', 'http://127.0.0.1:8080/ai-key.php'],
-        ['http://intranet.example.test/ai-key.php', ''],
-        ['https://user:pass@intranet.example.test/ai-key.php', ''],
-        ['https://intranet.example.test/ai-key.php?x=1', ''],
+        ['https://litellm/v1', 'https://litellm/v1'],
+        ['https://litellm/v1/', 'https://litellm/v1'],
+        ['https://litellm.example.test/v1', 'https://litellm.example.test/v1'],
+        ['https://litellm:8443/v1', 'https://litellm:8443/v1'],
+        ['http://litellm/v1', ''],
+        ['https://user:pass@litellm/v1', ''],
+        ['https://litellm/v1?x=1', ''],
+        ['https://litellm/v1#fragment', ''],
         ['not a url', ''],
         ['', ''],
     ];
     foreach ($cases as [$input, $expected]) {
         $config = default_config();
-        $config['ai']['intranet_key_url'] = $input;
+        $config['ai']['intranet_base_url'] = $input;
         normalize_config($config);
-        t_same($expected, $config['ai']['intranet_key_url'], 'normalized ' . var_export($input, true));
+        t_same($expected, $config['ai']['intranet_base_url'], 'normalized ' . var_export($input, true));
+    }
+    foreach ([['  gpt-test  ', 'gpt-test'], ['', ''], ["bad\nmodel", ''], [str_repeat('m', 201), '']] as [$input, $expected]) {
+        $config = default_config();
+        $config['ai']['intranet_model'] = $input;
+        normalize_config($config);
+        t_same($expected, $config['ai']['intranet_model'], 'model ' . var_export($input, true));
     }
 });
 
@@ -1021,6 +1061,7 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
         t_same('byok', $res['json']['ai']['mode']);
         t_same(false, $res['json']['ai']['serverKey']);
         t_same(true, $res['json']['ai']['allowUserKey']);
+        t_same(false, $res['json']['ai']['assignedAi']);
 
         // State API validation, sanitization, optimistic concurrency and CSRF.
         $res = t_http($base, 'GET', '/api/state', null, $adminCookie);
@@ -1087,6 +1128,33 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
         t_same(['error' => 'displayNameRequired'], t_http($base, 'POST', '/api/users', ['username' => 'valid', 'displayName' => ' ', 'password' => T_TEST_PASSWORD], $adminCookie)['json']);
         t_same(['error' => 'invalidPassword'], t_http($base, 'POST', '/api/users', ['username' => 'valid', 'displayName' => 'Valid', 'password' => 'short'], $adminCookie)['json']);
 
+        // Admin AI key/model create, update, clear and never expose the key.
+        t_same(['error' => 'invalidAiKey'], t_http($base, 'POST', '/api/users', ['username' => 'badkey', 'displayName' => 'Bad', 'password' => T_TEST_PASSWORD, 'aiApiKey' => 'bad key'], $adminCookie)['json']);
+        t_same(['error' => 'invalidAiKey'], t_http($base, 'POST', '/api/users', ['username' => 'nomodelkey', 'displayName' => 'Bad', 'password' => T_TEST_PASSWORD, 'aiModel' => 'm'], $adminCookie)['json']);
+        t_same(['error' => 'invalidAiModel'], t_http($base, 'POST', '/api/users', ['username' => 'badmodel', 'displayName' => 'Bad', 'password' => T_TEST_PASSWORD, 'aiApiKey' => 'sk-ok', 'aiModel' => str_repeat('m', 201)], $adminCookie)['json']);
+        $res = t_http($base, 'POST', '/api/users', ['username' => 'withai', 'displayName' => 'With AI', 'password' => T_TEST_PASSWORD, 'aiApiKey' => 'sk-with-ai', 'aiModel' => 'model-one'], $adminCookie);
+        t_same(201, $res['status']);
+        $withAi = $res['json']['user'];
+        t_true($withAi['aiKeySet'] === true);
+        t_same('model-one', $withAi['aiModel']);
+        t_false(str_contains($res['body'], 'sk-with-ai'));
+        $res = t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiApiKey' => 'sk-replaced', 'aiModel' => 'model-two'], $adminCookie);
+        t_same(200, $res['status']);
+        t_true($res['json']['user']['aiKeySet'] === true);
+        t_same('model-two', $res['json']['user']['aiModel']);
+        t_false(str_contains($res['body'], 'sk-replaced'));
+        t_same(['error' => 'invalidAiKey'], t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiApiKey' => 'bad key'], $adminCookie)['json']);
+        t_same(['error' => 'invalidAiModel'], t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiModel' => "bad\nmodel"], $adminCookie)['json']);
+        $res = t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiApiKey' => ''], $adminCookie);
+        t_same(200, $res['status']);
+        t_false($res['json']['user']['aiKeySet']);
+        t_same(null, $res['json']['user']['aiModel']);
+        t_same(['error' => 'invalidAiKey'], t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiModel' => 'orphan-model'], $adminCookie)['json']);
+        $res = t_http($base, 'GET', '/api/users', null, $adminCookie);
+        t_false(str_contains($res['body'], 'sk-with-ai'));
+        t_false(str_contains($res['body'], 'sk-replaced'));
+        t_same(200, t_http($base, 'DELETE', '/api/users/' . $withAi['id'], null, $adminCookie)['status']);
+
         t_same(['error' => 'invalidRequest'], t_http($base, 'PATCH', '/api/users/' . $newUser['id'], ['active' => 'no'], $adminCookie)['json']);
         t_same(['error' => 'invalidRole'], t_http($base, 'PATCH', '/api/users/' . $newUser['id'], ['role' => 'owner'], $adminCookie)['json']);
         t_same(['error' => 'invalidPassword'], t_http($base, 'PATCH', '/api/users/' . $newUser['id'], ['password' => 'short'], $adminCookie)['json']);
@@ -1140,6 +1208,13 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
         t_same(405, t_http($base, 'GET', '/api/chat', null, $adminCookie)['status']);
         t_same(200, t_http($base, 'GET', '/api/state', null, $adminCookie)['status'], 'state GET is allowed');
 
+        // One-time schema migration endpoint is token-protected and idempotent.
+        t_same(405, t_http($base, 'GET', '/api/migrate.php')['status']);
+        t_same(403, t_http($base, 'POST', '/api/migrate.php', ['token' => 'wrong'])['status']);
+        $res = t_http($base, 'POST', '/api/migrate.php', ['token' => load_config()['setup']['token']]);
+        t_same(200, $res['status']);
+        t_same(['ok' => true], $res['json']);
+
         // Installer: GET status, wrong token, and refusal once users exist.
         $res = t_http($base, 'GET', '/api/install.php', null, null, ['Accept: application/json']);
         t_same(200, $res['status']);
@@ -1168,7 +1243,7 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
         t_same(503, $res['status']);
         t_same(['error' => 'AI is disabled on this server.'], $res['json']);
         $res = t_http($offBase, 'GET', '/api/me', null, $adminCookie);
-        t_same(['mode' => 'off', 'serverKey' => false, 'allowUserKey' => false, 'intranetKey' => false], $res['json']['ai']);
+        t_same(['mode' => 'off', 'serverKey' => false, 'allowUserKey' => false, 'assignedAi' => false], $res['json']['ai']);
         $res = t_http($offBase, 'POST', '/api/ai-test', [], $adminCookie);
         t_same(503, $res['status']);
 
@@ -1182,45 +1257,58 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
         $bothBase = 'http://127.0.0.1:' . $bothPort;
         $res = t_http($bothBase, 'GET', '/api/me', null, $adminCookie);
         t_same(200, $res['status']);
-        t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true, 'intranetKey' => false], $res['json']['ai']);
+        t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true, 'assignedAi' => false], $res['json']['ai']);
         t_false(str_contains($res['body'], 'super-secret-server-key'), '/api/me must never leak the server key');
         $res = t_http($bothBase, 'GET', '/api/ai-capability');
         t_same(200, $res['status']);
-        t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true, 'intranetKey' => false], $res['json']);
+        t_same(['mode' => 'both', 'serverKey' => true, 'allowUserKey' => true, 'assignedAi' => false], $res['json']);
         $res = t_http($bothBase, 'POST', '/api/chat', ['mode' => 'chat', 'messages' => [['role' => 'user', 'content' => 'Hoi']]]);
         t_same(403, $res['status']);
         t_same(['error' => 'Sign in to use the server AI key, or add your own API key in Settings.'], $res['json']);
 
-        // Intranet key endpoint URL is only exposed to signed-in /api/me.
-        [$intraProc, $intraLog, $intraPort, $intraStdin] = t_start_server(dirname(__DIR__) . '/dev-router.php', [
+        // Assigned AI is advertised only to signed-in users with key + config.
+        update_user_ai_credentials($admin['id'], true, 'assigned-secret-key', true, 'assigned-model');
+        $res = t_http($base, 'GET', '/api/me', null, $adminCookie);
+        t_same(200, $res['status']);
+        t_same(false, $res['json']['ai']['assignedAi'], 'base URL is not configured on the default server');
+        t_false(str_contains($res['body'], 'assigned-secret-key'));
+        $res = t_http($base, 'GET', '/api/users', null, $adminCookie);
+        t_same(200, $res['status']);
+        $listedAdmin = array_values(array_filter($res['json']['users'], static fn (array $u): bool => $u['id'] === $admin['id']))[0] ?? null;
+        t_true($listedAdmin !== null && ($listedAdmin['aiKeySet'] ?? null) === true);
+        t_same('assigned-model', $listedAdmin['aiModel'] ?? null);
+        t_false(str_contains($res['body'], 'assigned-secret-key'));
+
+        [$assignedProc, $assignedLog, $assignedPort, $assignedStdin] = t_start_server(dirname(__DIR__) . '/dev-router.php', [
             'AI_MODE' => 'byok',
             'AI_API_KEY' => '',
-            'AI_INTRANET_KEY_URL' => 'https://intranet.example.test/learndutch/ai-key.php',
+            'AI_INTRANET_BASE_URL' => 'https://litellm/v1',
+            'AI_INTRANET_MODEL' => 'server-default-model',
         ]);
-        $servers[] = [$intraProc, $intraLog, $intraStdin];
-        $intraBase = 'http://127.0.0.1:' . $intraPort;
-        $res = t_http($intraBase, 'GET', '/api/me', null, $adminCookie);
+        $servers[] = [$assignedProc, $assignedLog, $assignedStdin];
+        $assignedBase = 'http://127.0.0.1:' . $assignedPort;
+        $res = t_http($assignedBase, 'GET', '/api/me', null, $adminCookie);
         t_same(200, $res['status']);
         t_same([
             'mode' => 'byok',
             'serverKey' => false,
             'allowUserKey' => true,
-            'intranetKey' => true,
-            'intranetKeyUrl' => 'https://intranet.example.test/learndutch/ai-key.php',
+            'assignedAi' => true,
         ], $res['json']['ai']);
-        t_false(str_contains($res['body'], 'super-secret-server-key'), '/api/me must never leak a server key');
-        $res = t_http($intraBase, 'GET', '/api/ai-capability');
+        t_false(str_contains($res['body'], 'assigned-secret-key'), '/api/me must never leak the assigned key');
+        t_false(str_contains($res['body'], 'litellm/v1'), '/api/me must not expose the assigned base URL');
+        $res = t_http($assignedBase, 'GET', '/api/ai-capability');
         t_same(200, $res['status']);
         t_same([
             'mode' => 'byok',
             'serverKey' => false,
             'allowUserKey' => true,
-            'intranetKey' => false,
+            'assignedAi' => false,
         ], $res['json']);
-        t_false(
-            str_contains($res['body'], 'intranet.example.test'),
-            'guest capability must not reveal the intranet URL'
-        );
+        t_false(str_contains($res['body'], 'litellm/v1'), 'guest capability must not reveal the assigned base URL');
+        update_user_ai_credentials($admin['id'], true, null, true, null);
+        $res = t_http($assignedBase, 'GET', '/api/me', null, $adminCookie);
+        t_same(false, $res['json']['ai']['assignedAi']);
     } finally {
         foreach ($servers as [$proc, $log, $stdin]) {
             if (is_resource($stdin)) {
@@ -1232,6 +1320,209 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
             }
             @unlink($log);
         }
+    }
+});
+
+t_test('assigned AI prepare/complete routes require auth, validate and count quota', function (): void {
+    t_wipe();
+    $user = t_create_admin('intra');
+    update_user_ai_credentials($user['id'], true, 'assigned-virtual-key', false, null);
+    $server = t_start_server(dirname(__DIR__) . '/dev-router.php', [
+        'AI_MODE' => 'byok',
+        'AI_API_KEY' => 'super-secret-server-key',
+        'AI_MODEL' => 'server-model',
+        'AI_BASE_URL' => 'http://127.0.0.1:1/v1',
+        'AI_ALLOW_PRIVATE_BASE_URL' => 'true',
+        'AI_DAILY_LIMIT' => '5',
+        'AI_INTRANET_BASE_URL' => 'https://litellm/v1',
+        'AI_INTRANET_MODEL' => 'litellm-default-model',
+    ]);
+    try {
+        $base = 'http://127.0.0.1:' . $server[2];
+        $login = t_http($base, 'POST', '/api/login', [
+            'username' => 'intra',
+            'password' => T_TEST_PASSWORD,
+        ]);
+        t_same(200, $login['status']);
+        $cookie = $login['cookie'];
+        t_true($cookie !== null && str_contains($cookie, 'learndutch_session='));
+
+        // Assigned credentials are advertised as capability only, never leaked.
+        $res = t_http($base, 'GET', '/api/me', null, $cookie);
+        t_same(200, $res['status']);
+        t_same(true, $res['json']['ai']['assignedAi']);
+        t_false(array_key_exists('apiKey', $res['json']['ai']));
+        t_false(array_key_exists('baseUrl', $res['json']['ai']));
+        t_false(str_contains($res['body'], 'assigned-virtual-key'));
+        t_false(str_contains($res['body'], 'litellm/v1'));
+
+        $chatBody = [
+            'mode' => 'chat',
+            'locale' => 'en',
+            'unit' => 'a0-a1-01',
+            'messages' => [['role' => 'user', 'content' => 'Hoi']],
+        ];
+        $generateBody = ['unit' => 'a0-a1-01', 'count' => 1, 'avoid' => []];
+        $grammarBody = ['unit' => 'a0-a1-01'];
+        $readingBody = ['unit' => 'a0-a1-01', 'avoid' => []];
+        $prepositionsBody = ['unit' => 'a0-a1-01'];
+
+        $exercise = [
+            'prompt' => 'Ik weet dat hij ___.',
+            'options' => ['komt', 'komen'],
+            'answer' => 0,
+            'explanation' => ['en' => 'Verb at the end', 'es' => 'Verbo al final', 'nl' => 'Werkwoord aan het eind'],
+        ];
+        $question = [
+            'question' => 'Waar gaat hij naartoe?',
+            'options' => ['Naar de markt', 'Naar school'],
+            'answer' => 0,
+            'explanation' => ['en' => 'The market', 'es' => 'El mercado', 'nl' => 'De markt'],
+        ];
+        $rawByRoute = [
+            'chat' => '  Hallo! Hoe gaat het?  ',
+            'generate' => json_encode_throw(['cards' => [[
+                'nl' => 'de fiets',
+                'gloss' => ['en' => 'bicycle', 'es' => 'bicicleta', 'nl' => 'tweewieler'],
+                'example' => 'Ik ga met de fiets naar school.',
+            ]]]),
+            'generate-grammar' => json_encode_throw([
+                'title' => ['en' => 'Title', 'es' => 'Título', 'nl' => 'Titel'],
+                'rules' => ['en' => ['Rule one'], 'es' => ['Regla uno'], 'nl' => ['Regel een']],
+                'exercises' => array_fill(0, 5, $exercise),
+            ]),
+            'generate-reading' => json_encode_throw([
+                'title' => 'Een dag op de markt',
+                'text' => 'Elke zaterdag ga ik naar de markt in het centrum van de stad.',
+                'questions' => array_fill(0, 3, $question),
+            ]),
+            'generate-prepositions' => json_encode_throw(['sentences' => [
+                ['combination' => 'wachten op', 'prompt' => 'Ik wacht ___ de bus.', 'answer' => 'op'],
+                ['combination' => 'houden van', 'prompt' => 'Ik hou ___ mijn familie.', 'answer' => 'van'],
+                ['combination' => 'denken aan', 'prompt' => 'Ik denk ___ morgen.', 'answer' => 'aan'],
+            ]]),
+        ];
+        $bodies = [
+            'chat' => $chatBody,
+            'generate' => $generateBody,
+            'generate-grammar' => $grammarBody,
+            'generate-reading' => $readingBody,
+            'generate-prepositions' => $prepositionsBody,
+        ];
+
+        // Authentication and CSRF/auth guards.
+        $res = t_http($base, 'POST', '/api/ai-prepare', ['route' => 'chat', 'body' => $chatBody]);
+        t_same(401, $res['status']);
+        $res = t_http($base, 'POST', '/api/ai-complete', [
+            'route' => 'chat',
+            'body' => $chatBody,
+            'raw' => 'Hallo!',
+        ]);
+        t_same(401, $res['status']);
+        t_same(405, t_http($base, 'GET', '/api/ai-prepare', null, $cookie)['status']);
+        t_same(405, t_http($base, 'GET', '/api/ai-complete', null, $cookie)['status']);
+        t_same(403, t_http($base, 'POST', '/api/ai-prepare', ['route' => 'chat', 'body' => $chatBody], $cookie, ['Sec-Fetch-Site: cross-site'])['status']);
+
+        // Invalid route/body/raw input.
+        $res = t_http($base, 'POST', '/api/ai-prepare', ['route' => 'unknown', 'body' => $chatBody], $cookie);
+        t_same(400, $res['status']);
+        t_same(['error' => 'Unknown AI route.'], $res['json']);
+        $res = t_http($base, 'POST', '/api/ai-prepare', ['route' => 'generate', 'body' => ['unit' => 'a0-a1-01', 'count' => 0]], $cookie);
+        t_same(400, $res['status']);
+        $res = t_http($base, 'POST', '/api/ai-complete', [
+            'route' => 'generate',
+            'body' => $generateBody,
+            'raw' => 'not json',
+        ], $cookie);
+        t_same(502, $res['status']);
+        $res = t_http($base, 'POST', '/api/ai-complete', [
+            'route' => 'chat',
+            'body' => $chatBody,
+            'raw' => 123,
+        ], $cookie);
+        t_same(400, $res['status']);
+        $res = t_http($base, 'POST', '/api/ai-complete', [
+            'route' => 'chat',
+            'body' => $chatBody,
+            'raw' => '   ',
+        ], $cookie);
+        t_same(502, $res['status']);
+
+        // Every route prepares a provider request and completes its fake reply.
+        foreach ($bodies as $route => $body) {
+            $prepared = t_http($base, 'POST', '/api/ai-prepare', ['route' => $route, 'body' => $body], $cookie);
+            t_same(200, $prepared['status'], $route . ' prepare status');
+            t_same('litellm-default-model', $prepared['json']['request']['model'] ?? null);
+            t_true(is_array($prepared['json']['request']['messages'] ?? null), $route . ' prepare messages');
+            t_true(is_int($prepared['json']['request']['max_tokens'] ?? null), $route . ' prepare max_tokens');
+            t_true(is_numeric($prepared['json']['request']['temperature'] ?? null), $route . ' prepare temperature');
+            if ($route === 'chat') {
+                t_false(array_key_exists('response_format', $prepared['json']['request']), $route . ' chat is not JSON mode');
+            } else {
+                t_same(['type' => 'json_object'], $prepared['json']['request']['response_format'] ?? null);
+            }
+            t_same([
+                'baseUrl' => 'https://litellm/v1',
+                'apiKey' => 'assigned-virtual-key',
+            ], $prepared['json']['connection'] ?? null);
+
+            $completed = t_http($base, 'POST', '/api/ai-complete', [
+                'route' => $route,
+                'body' => $body,
+                'raw' => $rawByRoute[$route],
+            ], $cookie);
+            t_same(200, $completed['status'], $route . ' complete status');
+            t_false(str_contains($completed['body'], 'assigned-virtual-key'), $route . ' complete must not leak assigned key');
+            t_false(str_contains($completed['body'], 'super-secret-server-key'), $route . ' complete must not leak server key');
+            if ($route === 'chat') {
+                t_same(['reply' => 'Hallo! Hoe gaat het?'], $completed['json']);
+            } elseif ($route === 'generate') {
+                t_same(1, count($completed['json']['cards']));
+                t_same('de fiets', $completed['json']['cards'][0]['nl']);
+            } elseif ($route === 'generate-grammar') {
+                t_same(5, count($completed['json']['lesson']['exercises']));
+            } elseif ($route === 'generate-reading') {
+                t_same(3, count($completed['json']['reading']['questions']));
+            } elseif ($route === 'generate-prepositions') {
+                t_same(3, count($completed['json']['sentences']));
+            }
+        }
+
+        // ai-test works without consuming quota.
+        $res = t_http($base, 'POST', '/api/ai-prepare', ['route' => 'ai-test', 'body' => new stdClass()], $cookie);
+        t_same(200, $res['status']);
+        t_same('Reply with OK.', $res['json']['request']['messages'][0]['content'] ?? null);
+        t_same('assigned-virtual-key', $res['json']['connection']['apiKey'] ?? null);
+        $res = t_http($base, 'POST', '/api/ai-complete', ['route' => 'ai-test', 'body' => new stdClass(), 'raw' => 'OK'], $cookie);
+        t_same(200, $res['status']);
+        t_same(['ok' => true, 'reply' => 'OK'], $res['json']);
+
+        $stmt = db()->prepare('SELECT `count` FROM ai_usage WHERE user_id = ? AND `day` = ?');
+        $stmt->execute([$user['id'], gmdate('Y-m-d')]);
+        t_same('5', (string) $stmt->fetchColumn(), 'five normal prepares consumed quota; ai-test did not');
+
+        // Normal prepares are refused once the daily limit is reached.
+        $res = t_http($base, 'POST', '/api/ai-prepare', ['route' => 'chat', 'body' => $chatBody], $cookie);
+        t_same(429, $res['status']);
+        t_contains('Daily AI limit reached (5 calls)', (string) ($res['json']['error'] ?? ''));
+
+        // Replacing the key/model takes effect on the next AI action; clearing rejects.
+        db()->prepare('DELETE FROM ai_usage WHERE user_id = ?')->execute([$user['id']]);
+        update_user_ai_credentials($user['id'], true, 'replacement-key', true, 'user-override-model');
+        $res = t_http($base, 'POST', '/api/ai-prepare', ['route' => 'chat', 'body' => $chatBody], $cookie);
+        t_same(200, $res['status']);
+        t_same('user-override-model', $res['json']['request']['model'] ?? null);
+        t_same('replacement-key', $res['json']['connection']['apiKey'] ?? null);
+        t_same('https://litellm/v1', $res['json']['connection']['baseUrl'] ?? null);
+
+        update_user_ai_credentials($user['id'], true, null, true, null);
+        $res = t_http($base, 'POST', '/api/ai-prepare', ['route' => 'chat', 'body' => $chatBody], $cookie);
+        t_same(403, $res['status']);
+        t_same(['error' => 'No AI key is assigned to this account.'], $res['json']);
+        $res = t_http($base, 'GET', '/api/me', null, $cookie);
+        t_same(false, $res['json']['ai']['assignedAi']);
+    } finally {
+        t_stop_server($server);
     }
 });
 

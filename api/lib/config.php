@@ -95,9 +95,11 @@ function default_config(): array
             'daily_limit' => 100,
             'timeout_seconds' => 120,
             'allow_private_base_url' => false,
-            // Optional intranet endpoint that serves the company key to
-            // signed-in browsers on the intranet. Not a secret itself.
-            'intranet_key_url' => '',
+            // Base URL of the browser-facing LiteLLM/OpenAI-compatible router
+            // used by signed-in users with an assigned virtual key.
+            'intranet_base_url' => '',
+            // Default model when a user has no per-user model override.
+            'intranet_model' => '',
         ],
         'setup' => [
             'token' => '',
@@ -136,7 +138,8 @@ function apply_config_env(array &$config): void
         'AI_DAILY_LIMIT' => ['ai', 'daily_limit', 'int'],
         'AI_TIMEOUT_SECONDS' => ['ai', 'timeout_seconds', 'int'],
         'AI_ALLOW_PRIVATE_BASE_URL' => ['ai', 'allow_private_base_url', 'bool'],
-        'AI_INTRANET_KEY_URL' => ['ai', 'intranet_key_url', 'string'],
+        'AI_INTRANET_BASE_URL' => ['ai', 'intranet_base_url', 'string'],
+        'AI_INTRANET_MODEL' => ['ai', 'intranet_model', 'string'],
         'SETUP_TOKEN' => ['setup', 'token', 'string'],
     ];
 
@@ -190,19 +193,22 @@ function normalize_config(array &$config): void
         ? max(1, min(300, (int) $timeout))
         : 120;
     $config['ai']['allow_private_base_url'] = (bool) ($config['ai']['allow_private_base_url'] ?? false);
-    $config['ai']['intranet_key_url'] = normalize_intranet_key_url(
-        (string) ($config['ai']['intranet_key_url'] ?? '')
+    $config['ai']['intranet_base_url'] = normalize_intranet_base_url(
+        (string) ($config['ai']['intranet_base_url'] ?? '')
+    );
+    $config['ai']['intranet_model'] = normalize_intranet_model(
+        (string) ($config['ai']['intranet_model'] ?? '')
     );
 
     $config['setup']['token'] = (string) ($config['setup']['token'] ?? '');
 }
 
 /**
- * Accepts an HTTPS URL, or HTTP only for local development on loopback.
- * Returns an empty string for invalid values so a bad config cannot leak or
- * break the rest of the API.
+ * Validates the browser-facing LiteLLM base URL. The app is served
+ * over HTTPS, so only HTTPS URLs are accepted; query strings, fragments and
+ * credentials are rejected. Returns an empty string for invalid values.
  */
-function normalize_intranet_key_url(string $url): string
+function normalize_intranet_base_url(string $url): string
 {
     $url = trim($url);
     if ($url === '' || strlen($url) > 2048 || preg_match('/[\x00-\x20\x7f]/', $url) === 1) {
@@ -215,11 +221,27 @@ function normalize_intranet_key_url(string $url): string
     if (isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
         return '';
     }
-    $scheme = strtolower((string) $parts['scheme']);
-    $host = strtolower((string) $parts['host']);
-    $loopback = in_array(trim($host, '[]'), ['localhost', '127.0.0.1', '::1'], true);
-    if ($scheme !== 'https' && !($scheme === 'http' && $loopback)) {
+    if (strtolower((string) $parts['scheme']) !== 'https') {
         return '';
     }
-    return $url;
+    $host = strtolower((string) $parts['host']);
+    if ($host === '') {
+        return '';
+    }
+    $port = isset($parts['port']) ? (int) $parts['port'] : 443;
+    if ($port < 1 || $port > 65535) {
+        return '';
+    }
+    $portPart = $port !== 443 ? ':' . $port : '';
+    $path = isset($parts['path']) && is_string($parts['path']) ? rtrim($parts['path'], '/') : '';
+    return 'https://' . $host . $portPart . $path;
+}
+
+function normalize_intranet_model(string $model): string
+{
+    $model = trim($model);
+    if ($model === '' || strlen($model) > 200 || preg_match('/[\x00-\x1f\x7f]/', $model) === 1) {
+        return '';
+    }
+    return $model;
 }

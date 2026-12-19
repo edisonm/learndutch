@@ -17,7 +17,6 @@
     "export:content": "node scripts/export-content.mjs",
     "preview": "python3 -m http.server 3000 --directory out",
     "test:api": "php api/tests/run.php",
-    "test:intranet": "php intranet/tests/run.php",
     "package": "npm run build && node scripts/package-out.mjs"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { testAiConnection } from "@/lib/ai";
 import {
   clearAiKey,
@@ -11,32 +11,22 @@ import {
   validateAiSettings,
   type AiSettings,
 } from "@/lib/ai-settings";
-import {
-  refreshIntranetKey,
-  useIntranetKeyState,
-} from "@/lib/intranet-key";
 import { useI18n } from "@/i18n/provider";
 
 export function AiSettingsCard() {
   const { t } = useI18n();
   const access = useAiAccess();
   const saved = useAiSettings();
-  const intranet = useIntranetKeyState();
   const capability = access.capability;
   const isGuest = capability?.authenticated === false;
-  const intranetConfigured = !isGuest && Boolean(capability?.intranetKey);
-  const hasIntranetKey = intranet.status === "available" && intranet.credentials !== null;
+  const assignedConfigured = !isGuest && Boolean(capability?.assignedAi);
+  const hasServerAccess = !isGuest && Boolean(capability?.serverKey);
   const [form, setForm] = useState<AiSettings>(saved);
   const [status, setStatus] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
 
   const hasSavedKey = saved.apiKey.trim().length > 0;
-
-  useEffect(() => {
-    if (intranetConfigured && intranet.status === "idle" && capability?.intranetKeyUrl) {
-      void refreshIntranetKey(capability.intranetKeyUrl);
-    }
-  }, [intranetConfigured, intranet.status, capability?.intranetKeyUrl]);
+  const canTest = Boolean(form.apiKey.trim()) || assignedConfigured || hasServerAccess;
 
   function update(field: keyof AiSettings, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -87,9 +77,14 @@ export function AiSettingsCard() {
         baseUrl: form.baseUrl.trim() || "https://api.openai.com/v1",
         model: form.model.trim(),
       };
-    } else if (intranet.status === "available" && intranet.credentials) {
-      testSettings = intranet.credentials;
     } else {
+      testSettings = {
+        apiKey: "",
+        baseUrl: form.baseUrl.trim() || "https://api.openai.com/v1",
+        model: form.model.trim(),
+      };
+    }
+    if (!personalKey && !assignedConfigured && !hasServerAccess) {
       setStatus(t("ai.testFailed"));
       return;
     }
@@ -105,11 +100,6 @@ export function AiSettingsCard() {
     }
   }
 
-  function retryIntranet() {
-    const url = intranet.url ?? capability?.intranetKeyUrl ?? "";
-    if (url) void refreshIntranetKey(url, { force: true });
-  }
-
   const intro = !capability
     ? null
     : isGuest
@@ -119,12 +109,12 @@ export function AiSettingsCard() {
           ? t("ai.introGuestByok")
           : null
       : capability.mode === "byok"
-        ? capability.intranetKey && hasIntranetKey && !hasSavedKey
-          ? t("ai.introIntranet")
+        ? assignedConfigured && !hasSavedKey
+          ? t("ai.introAssigned")
           : t("ai.introByok")
         : capability.mode === "both"
-          ? capability.intranetKey && hasIntranetKey && !hasSavedKey
-            ? t("ai.introIntranet")
+          ? assignedConfigured && !hasSavedKey
+            ? t("ai.introAssigned")
             : t("ai.introBoth")
           : capability.mode === "server"
             ? t("ai.introServer")
@@ -150,8 +140,8 @@ export function AiSettingsCard() {
               ? capability.allowUserKey
                 ? t("ai.modeByok")
                 : t("ai.modeServer")
-              : access.keySource === "intranet"
-                ? t("ai.modeIntranet")
+              : access.keySource === "assigned"
+                ? t("ai.modeAssigned")
                 : capability.mode === "server"
                   ? t("ai.modeServer")
                   : capability.mode === "byok"
@@ -171,23 +161,10 @@ export function AiSettingsCard() {
         </>
       ) : null}
 
-      {intranetConfigured ? (
-        intranet.status === "available" ? (
-          <p className="notice">
-            {hasSavedKey ? t("ai.intranetActiveOverride") : t("ai.intranetActive")}
-          </p>
-        ) : intranet.status === "unavailable" ? (
-          <div className="stack stack-2">
-            <p className="notice alert">{t("ai.intranetUnavailable")}</p>
-            <div className="row-gap">
-              <button type="button" className="btn" onClick={retryIntranet}>
-                {t("ai.intranetRetry")}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <p className="hint">{t("ai.intranetChecking")}</p>
-        )
+      {assignedConfigured ? (
+        <p className="notice">
+          {hasSavedKey ? t("ai.assignedOverride") : t("ai.assignedActive")}
+        </p>
       ) : null}
 
       {isGuest && capability && capability.mode !== "off" && !capability.allowUserKey ? (
@@ -202,20 +179,17 @@ export function AiSettingsCard() {
           <p className="hint">
             {access.keySource === "personal"
               ? t("ai.usingOwn")
-              : access.keySource === "intranet"
-                ? t("ai.usingIntranet")
+              : access.keySource === "assigned"
+                ? t("ai.usingAssigned")
                 : access.keySource === "server"
                   ? t("ai.usingServer")
                   : null}
           </p>
           {!isGuest &&
           !hasSavedKey &&
-          ((capability.mode === "both" && capability.serverKey) ||
-            (intranetConfigured && hasIntranetKey)) ? (
+          (assignedConfigured || (capability.mode === "both" && capability.serverKey)) ? (
             <p className="hint">
-              {intranetConfigured && hasIntranetKey
-                ? t("ai.optionalOverrideIntranet")
-                : t("ai.optionalOverride")}
+              {assignedConfigured ? t("ai.optionalOverrideAssigned") : t("ai.optionalOverride")}
             </p>
           ) : null}
           {hasSavedKey ? <p className="hint">{t("ai.keyStored")}</p> : null}
@@ -263,12 +237,7 @@ export function AiSettingsCard() {
             <button type="button" className="btn-primary" onClick={save}>
               {t("ai.save")}
             </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={test}
-              disabled={testing || (!form.apiKey.trim() && !hasIntranetKey)}
-            >
+            <button type="button" className="btn" onClick={test} disabled={testing || !canTest}>
               {testing ? t("ai.testing") : t("ai.test")}
             </button>
             {hasSavedKey ? (

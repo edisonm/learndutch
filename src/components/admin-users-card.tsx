@@ -13,6 +13,8 @@ export type AdminUser = {
   createdAt?: string;
   updatedAt?: string;
   lastLoginAt?: string | null;
+  aiKeySet?: boolean;
+  aiModel?: string | null;
 };
 
 const KNOWN_ERRORS = new Set([
@@ -21,6 +23,8 @@ const KNOWN_ERRORS = new Set([
   "displayNameRequired",
   "duplicate",
   "lastAdmin",
+  "invalidAiKey",
+  "invalidAiModel",
 ]);
 
 class AdminApiError extends Error {
@@ -50,6 +54,94 @@ async function adminApi<T>(path: string, init?: RequestInit): Promise<T> {
   return data;
 }
 
+function AdminUserAiEditor({
+  user,
+  busy,
+  onUpdate,
+}: {
+  user: AdminUser;
+  busy: boolean;
+  onUpdate: (id: string, body: Record<string, unknown>) => Promise<boolean>;
+}) {
+  const { t } = useI18n();
+  const [key, setKey] = useState("");
+  const [model, setModel] = useState(user.aiModel ?? "");
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  async function saveAi() {
+    const keyValue = key.trim();
+    const modelValue = model.trim();
+    if (!user.aiKeySet && keyValue === "" && modelValue !== "") {
+      setLocalError(t("admin.aiKeyRequiredForModel"));
+      return;
+    }
+    setLocalError(null);
+    const body: Record<string, unknown> = { aiModel: modelValue };
+    if (keyValue !== "") body.aiApiKey = keyValue;
+    const ok = await onUpdate(user.id, body);
+    if (ok) setKey("");
+  }
+
+  async function clearAi() {
+    if (!window.confirm(t("admin.clearAiKeyConfirm", { name: user.username }))) return;
+    setLocalError(null);
+    const ok = await onUpdate(user.id, { aiApiKey: "" });
+    if (ok) setKey("");
+  }
+
+  return (
+    <div className="stack stack-2">
+      <div className="hint">
+        {user.aiKeySet ? t("admin.aiKeyConfigured") : t("admin.aiKeyMissing")}
+        {user.aiModel ? ` · ${t("admin.aiModel")}: ${user.aiModel}` : ""}
+      </div>
+      <div className="grid-2">
+        <label className="stack stack-2">
+          <span className="hint">{t("admin.setAiKey")}</span>
+          <input
+            type="password"
+            autoComplete="off"
+            className="field"
+            maxLength={1024}
+            placeholder={t("admin.aiKeyPlaceholder")}
+            value={key}
+            disabled={busy}
+            onChange={(e) => setKey(e.target.value)}
+          />
+        </label>
+        <label className="stack stack-2">
+          <span className="hint">{t("admin.aiModel")}</span>
+          <input
+            type="text"
+            autoComplete="off"
+            className="field"
+            maxLength={200}
+            placeholder={t("admin.aiModelPlaceholder")}
+            value={model}
+            disabled={busy}
+            onChange={(e) => setModel(e.target.value)}
+          />
+        </label>
+      </div>
+      {localError ? (
+        <p role="alert" className="alert">
+          {localError}
+        </p>
+      ) : null}
+      <div className="row-gap">
+        <button type="button" className="btn btn-compact" disabled={busy} onClick={() => void saveAi()}>
+          {t("admin.saveAiSettings")}
+        </button>
+        {user.aiKeySet ? (
+          <button type="button" className="btn btn-compact" disabled={busy} onClick={() => void clearAi()}>
+            {t("admin.clearAiKey")}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
   const { t } = useI18n();
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -61,6 +153,8 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"admin" | "member">("member");
+  const [aiKey, setAiKey] = useState("");
+  const [aiModel, setAiModel] = useState("");
 
   const errorMessage = useCallback(
     (e: unknown) => {
@@ -94,19 +188,33 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
   async function createUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    if (!aiKey.trim() && aiModel.trim()) {
+      setStatus(null);
+      setError(t("admin.aiKeyRequiredForModel"));
+      return;
+    }
     setBusy(true);
     setStatus(null);
     setError(null);
     try {
       const data = await adminApi<{ user: AdminUser }>("/api/users", {
         method: "POST",
-        body: JSON.stringify({ username, displayName, password, role }),
+        body: JSON.stringify({
+          username,
+          displayName,
+          password,
+          role,
+          aiApiKey: aiKey,
+          aiModel,
+        }),
       });
       setUsers((prev) => [...prev, data.user].sort((a, b) => a.username.localeCompare(b.username)));
       setUsername("");
       setDisplayName("");
       setPassword("");
       setRole("member");
+      setAiKey("");
+      setAiModel("");
       setStatus(t("admin.created"));
     } catch (e) {
       setError(errorMessage(e));
@@ -115,8 +223,8 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
     }
   }
 
-  async function updateUser(id: string, body: Record<string, unknown>) {
-    if (busy) return;
+  async function updateUser(id: string, body: Record<string, unknown>): Promise<boolean> {
+    if (busy) return false;
     setBusy(true);
     setStatus(null);
     setError(null);
@@ -127,8 +235,10 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
       });
       setUsers((prev) => prev.map((u) => (u.id === id ? data.user : u)));
       setStatus(t("admin.updated"));
+      return true;
     } catch (e) {
       setError(errorMessage(e));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -218,6 +328,32 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
               <option value="admin">{t("admin.roleAdmin")}</option>
             </select>
           </label>
+          <label className="stack stack-2">
+            <span className="hint">{t("admin.aiKey")}</span>
+            <input
+              type="password"
+              autoComplete="off"
+              className="field"
+              maxLength={1024}
+              placeholder={t("admin.aiKeyPlaceholder")}
+              value={aiKey}
+              onChange={(e) => setAiKey(e.target.value)}
+            />
+            <span className="hint">{t("admin.aiKeyHint")}</span>
+          </label>
+          <label className="stack stack-2">
+            <span className="hint">{t("admin.aiModel")}</span>
+            <input
+              type="text"
+              autoComplete="off"
+              className="field"
+              maxLength={200}
+              placeholder={t("admin.aiModelPlaceholder")}
+              value={aiModel}
+              onChange={(e) => setAiModel(e.target.value)}
+            />
+            <span className="hint">{t("admin.aiModelHint")}</span>
+          </label>
         </div>
         <div>
           <button type="submit" className="btn-primary" disabled={busy}>
@@ -255,6 +391,7 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
                 <option value="admin">{t("admin.roleAdmin")}</option>
               </select>
             </div>
+            <AdminUserAiEditor key={`${u.id}:${u.aiModel ?? ""}`} user={u} busy={busy} onUpdate={updateUser} />
             <div className="row-gap">
               <button
                 type="button"

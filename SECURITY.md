@@ -33,21 +33,34 @@ This is a self-hosted application. Relevant issues include:
 - Set a strong MySQL user password and grant least privilege. Restrict the
   database user to the LearnDutch database. Back up the database regularly.
 - Run `api/install.php` once with a random `setup.token`, then delete
-  `api/install.php` (or clear `setup.token`). The installer refuses to run
-  again once a user exists.
-- Server-side AI keys belong only in the server config. In `byok` and `both`
-  modes, user keys are stored in browser `localStorage` scoped per account and
-  sent over HTTPS in the `Authorization` header; they are never written to
-  MySQL or logs. The API reports only capabilities in `/api/me`, never a key.
-- For an intranet-hosted company key, keep the key on the intranet endpoint
-  (`intranet/`) with a restrictive origin allowlist, HTTPS and an intranet-only
-  network boundary; never put it in `learndutch-config.php`, static files or
-  the repository. The public server exposes the endpoint URL only to signed-in
-  users in `/api/me`; guests never see it or fetch it. The browser holds the
-  fetched key in memory only.
+  `api/install.php` and `api/migrate.php` (or clear `setup.token`). The
+  installer refuses to run again once a user exists; `api/migrate.php` is an
+  idempotent token-protected schema updater for existing installations.
+- Server-side AI keys (`ai.key`) belong only in the server config. In `byok`
+  and `both` modes, personal browser keys are stored in `localStorage` scoped
+  per account and sent over HTTPS in the `Authorization` header; they are
+  never written to MySQL or logs. The API reports only capabilities in
+  `/api/me` (`mode`, `serverKey`, `allowUserKey`, `assignedAi`), never a key or
+  assigned base URL.
+- Admin-assigned LiteLLM virtual keys are stored in the `user_ai_keys` MySQL
+  table. They are plaintext by design because they are only usable on the
+  company LiteLLM network; protect database access, backups and admin
+  accounts accordingly. Admin APIs expose only `aiKeySet` and `aiModel`, never
+  the key. The public API returns a user's assigned key only to that signed-in
+  user in the `POST /api/ai-prepare` response so the browser can call the
+  configured HTTPS LiteLLM endpoint directly. That key is never written to
+  browser storage, synced state or logs, and replica/clear operations take
+  effect on the next AI action.
+- Because the browser receives the assigned virtual key for direct calls,
+  `ai.daily_limit` is advisory for that flow. Enforce real model allowlists,
+  budgets, RPM/TPM limits and key revocation in LiteLLM, and restrict CORS to
+  the site origin. Use HTTPS with a certificate trusted by employee browsers;
+  configure `ai.intranet_base_url` in the private server config (for example
+  `https://litellm/v1`).
 - Keep `ai.allow_private_base_url` disabled unless you deliberately use a
-  trusted private AI gateway. User-supplied base URLs must be HTTPS, public
-  IPs, no custom ports/credentials/queries, and redirects are not followed.
+  trusted private server-key gateway. User-supplied browser base URLs must be
+  HTTPS, public IPs, no custom ports/credentials/queries, and redirects are
+  not followed.
 - Login failures are rate limited in MySQL (5 failures per 15 minutes per IP
   and per username). Do not disable this in production.
 - Keep PHP and its extensions up to date. Required extensions: `pdo_mysql`,

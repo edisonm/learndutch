@@ -5,11 +5,6 @@ import {
   subscribeAiCapability,
   type AiCapability,
 } from "./ai-capability";
-import {
-  getIntranetKeyState,
-  useIntranetKeyState,
-  type IntranetKeyState,
-} from "./intranet-key";
 
 export const DEFAULT_AI_BASE_URL = "https://api.openai.com/v1";
 
@@ -26,14 +21,14 @@ export type AiSettings = {
 
 export type AiAccessReason = "ok" | "needs-key" | "signin" | "disabled" | "unknown";
 
-export type AiKeySource = "personal" | "intranet" | "server";
+export type AiKeySource = "personal" | "assigned" | "server";
 
 export type AiAccess = {
   enabled: boolean;
   reason: AiAccessReason;
   capability: AiCapability | null;
   settings: AiSettings;
-  /** True when calls will use a browser-held key instead of the server key. */
+  /** True when calls use the user's own saved personal API key. */
   usesUserKey: boolean;
   /** Which credential the request will use when enabled. */
   keySource: AiKeySource | null;
@@ -110,10 +105,8 @@ export function validateAiSettings(settings: AiSettings): "baseUrl" | "model" | 
 export function resolveAiAccess(
   capability: AiCapability | null,
   settings: AiSettings,
-  intranet: IntranetKeyState = getIntranetKeyState(),
 ): AiAccess {
   const hasPersonalKey = settings.apiKey.trim().length > 0;
-  const hasIntranetKey = intranet.status === "available" && intranet.credentials !== null;
   const personal = (): AiAccess => ({
     enabled: true,
     reason: "ok",
@@ -122,13 +115,13 @@ export function resolveAiAccess(
     usesUserKey: true,
     keySource: "personal",
   });
-  const companyIntranet = (): AiAccess => ({
+  const assigned = (): AiAccess => ({
     enabled: true,
     reason: "ok",
     capability,
     settings,
-    usesUserKey: true,
-    keySource: "intranet",
+    usesUserKey: false,
+    keySource: "assigned",
   });
   const denied = (reason: AiAccessReason, source: AiKeySource | null = null): AiAccess => ({
     enabled: false,
@@ -141,7 +134,6 @@ export function resolveAiAccess(
 
   if (!capability) {
     if (hasPersonalKey) return personal();
-    if (hasIntranetKey) return companyIntranet();
     return denied("unknown");
   }
   if (capability.mode === "off") {
@@ -155,11 +147,8 @@ export function resolveAiAccess(
   if (capability.allowUserKey && hasPersonalKey) {
     return personal();
   }
-  if (capability.allowUserKey && capability.intranetKey) {
-    if (hasIntranetKey) return companyIntranet();
-    if (intranet.status === "loading" || intranet.status === "idle") {
-      return denied("unknown");
-    }
+  if (capability.assignedAi) {
+    return assigned();
   }
   if (capability.serverKey) {
     return {
@@ -178,25 +167,17 @@ export function resolveAiAccess(
 }
 
 /**
- * Headers for a browser-held key request (personal key first, then the
- * intranet company key), or empty when no browser key is available/allowed.
+ * Headers for a personal-key BYOK request, or empty when no personal key is
+ * available/allowed. Assigned-key and server-key requests do not use these.
  */
 export function aiRequestHeaders(settings?: AiSettings): Record<string, string> {
   const capability = getAiCapability();
   if (capability && !capability.allowUserKey) return {};
   const current = settings ?? getAiSettings();
-  let apiKey = current.apiKey.trim();
-  let baseUrl = current.baseUrl.trim() || DEFAULT_AI_BASE_URL;
-  let model = current.model.trim();
-  if (!apiKey && capability?.intranetKey) {
-    const intranet = getIntranetKeyState();
-    if (intranet.status === "available" && intranet.credentials) {
-      apiKey = intranet.credentials.apiKey;
-      baseUrl = intranet.credentials.baseUrl;
-      model = intranet.credentials.model;
-    }
-  }
+  const apiKey = current.apiKey.trim();
   if (!apiKey) return {};
+  const baseUrl = current.baseUrl.trim() || DEFAULT_AI_BASE_URL;
+  const model = current.model.trim();
   return {
     Authorization: `Bearer ${apiKey}`,
     "X-AI-Base-URL": baseUrl,
@@ -224,6 +205,5 @@ export function useAiAccess(): AiAccess {
     getAiCapability,
     getAiCapability,
   );
-  const intranet = useIntranetKeyState();
-  return resolveAiAccess(capability, settings, intranet);
+  return resolveAiAccess(capability, settings);
 }

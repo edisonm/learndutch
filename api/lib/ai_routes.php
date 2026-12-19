@@ -216,7 +216,7 @@ function ai_parse_cards(string $raw, string $deck, int $count, array $avoid): ar
     return $cards;
 }
 
-function handle_ai_generate(stdClass $body, ?string $userId): array
+function ai_generate_input(stdClass $body): array
 {
     $unit = unit_by_id(is_string($body->unit ?? null) ? $body->unit : null);
     if ($unit === null) {
@@ -241,19 +241,29 @@ function handle_ai_generate(stdClass $body, ?string $userId): array
         }
     }
 
-    $system = ai_generate_system_prompt($unit, $count, $avoid);
+    return [
+        'unit' => $unit,
+        'count' => $count,
+        'avoid' => $avoid,
+        'system' => ai_generate_system_prompt($unit, $count, $avoid),
+    ];
+}
+
+function handle_ai_generate(stdClass $body, ?string $userId): array
+{
+    $input = ai_generate_input($body);
     $ai = resolve_ai_for_user($userId);
     $raw = complete_ai(
         $ai,
         [
-            ['role' => 'system', 'content' => $system],
+            ['role' => 'system', 'content' => $input['system']],
             ['role' => 'user', 'content' => 'Generate the cards now.'],
         ],
         6000,
         0.7,
         true
     );
-    return ['cards' => ai_parse_cards($raw, (string) $unit['id'], $count, $avoid)];
+    return ['cards' => ai_parse_cards($raw, (string) $input['unit']['id'], $input['count'], $input['avoid'])];
 }
 
 function ai_localized_rules(mixed $value): ?array
@@ -368,7 +378,7 @@ function ai_parse_lesson(string $raw, array $unit): array
     ];
 }
 
-function handle_ai_generate_grammar(stdClass $body, ?string $userId): array
+function ai_grammar_input(stdClass $body): array
 {
     $unit = unit_by_id(is_string($body->unit ?? null) ? $body->unit : null);
     if ($unit === null) {
@@ -379,19 +389,28 @@ function handle_ai_generate_grammar(stdClass $body, ?string $userId): array
         throw new HttpError('This unit has no grammar topics yet.', 400);
     }
     $topic = (string) $grammar[random_int(0, count($grammar) - 1)];
-    $system = ai_grammar_system_prompt($unit, $topic);
+    return [
+        'unit' => $unit,
+        'topic' => $topic,
+        'system' => ai_grammar_system_prompt($unit, $topic),
+    ];
+}
+
+function handle_ai_generate_grammar(stdClass $body, ?string $userId): array
+{
+    $input = ai_grammar_input($body);
     $ai = resolve_ai_for_user($userId);
     $raw = complete_ai(
         $ai,
         [
-            ['role' => 'system', 'content' => $system],
+            ['role' => 'system', 'content' => $input['system']],
             ['role' => 'user', 'content' => 'Write the lesson now.'],
         ],
         8000,
         0.7,
         true
     );
-    return ['lesson' => ai_parse_lesson($raw, $unit)];
+    return ['lesson' => ai_parse_lesson($raw, $input['unit'])];
 }
 
 function ai_reading_system_prompt(array $unit, string $situation, array $avoidTitles): string
@@ -492,7 +511,7 @@ function ai_parse_reading(string $raw, array $unit): array
     ];
 }
 
-function handle_ai_generate_reading(stdClass $body, ?string $userId): array
+function ai_reading_input(stdClass $body): array
 {
     $unit = unit_by_id(is_string($body->unit ?? null) ? $body->unit : null);
     if ($unit === null) {
@@ -514,19 +533,28 @@ function handle_ai_generate_reading(stdClass $body, ?string $userId): array
     $situation = (is_array($situations) && count($situations) > 0)
         ? (string) $situations[random_int(0, count($situations) - 1)]
         : '';
-    $system = ai_reading_system_prompt($unit, $situation, $avoidTitles);
+    return [
+        'unit' => $unit,
+        'situation' => $situation,
+        'system' => ai_reading_system_prompt($unit, $situation, $avoidTitles),
+    ];
+}
+
+function handle_ai_generate_reading(stdClass $body, ?string $userId): array
+{
+    $input = ai_reading_input($body);
     $ai = resolve_ai_for_user($userId);
     $raw = complete_ai(
         $ai,
         [
-            ['role' => 'system', 'content' => $system],
+            ['role' => 'system', 'content' => $input['system']],
             ['role' => 'user', 'content' => 'Write the reading now.'],
         ],
         8000,
         0.7,
         true
     );
-    return ['reading' => ai_parse_reading($raw, $unit)];
+    return ['reading' => ai_parse_reading($raw, $input['unit'])];
 }
 
 function ai_prepositions_system_prompt(array $unit): string
@@ -604,18 +632,26 @@ function ai_parse_preposition_sentences(string $raw): array
     return array_slice($valid, 0, AI_MAX_SENTENCES);
 }
 
-function handle_ai_generate_prepositions(stdClass $body, ?string $userId): array
+function ai_prepositions_input(stdClass $body): array
 {
     $unit = unit_by_id(is_string($body->unit ?? null) ? $body->unit : null);
     if ($unit === null) {
         throw new HttpError('Unknown unit.', 400);
     }
-    $system = ai_prepositions_system_prompt($unit);
+    return [
+        'unit' => $unit,
+        'system' => ai_prepositions_system_prompt($unit),
+    ];
+}
+
+function handle_ai_generate_prepositions(stdClass $body, ?string $userId): array
+{
+    $input = ai_prepositions_input($body);
     $ai = resolve_ai_for_user($userId);
     $raw = complete_ai(
         $ai,
         [
-            ['role' => 'system', 'content' => $system],
+            ['role' => 'system', 'content' => $input['system']],
             ['role' => 'user', 'content' => 'Write the sentences now.'],
         ],
         4000,

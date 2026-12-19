@@ -32,23 +32,25 @@ return [
     'ai' => [
         // server | byok | both | off
         //   server: always use the key below (company deployment)
-        //   byok:   each user supplies a key stored in their browser
-        //   both:   user key overrides the server key when present
+        //   byok:   personal browser keys or admin-assigned virtual keys
+        //   both:   personal key, then assigned key, then server key
         //   off:    disable AI endpoints
         'mode' => 'byok',
         'key' => '',
         'base_url' => 'https://api.openai.com/v1',
         'model' => '',
         'reasoning_effort' => '',
-        // Daily cap per user for server-key calls only. 0 disables it.
+        // Daily cap per user for server-key and assigned-key AI calls. 0 disables it.
         'daily_limit' => 100,
         'timeout_seconds' => 120,
         // Only enable for a trusted company gateway that uses private addresses.
         'allow_private_base_url' => false,
-        // Optional intranet-only endpoint serving the company AI key to
-        // signed-in browsers on the intranet. Keep 'key' empty here. Example:
-        // 'https://intranet.example.com/learndutch/ai-key.php'
-        'intranet_key_url' => '',
+        // Browser-facing LiteLLM/OpenAI-compatible router for signed-in users
+        // with an assigned virtual key. Must be HTTPS; include /v1 in the path.
+        // Example: 'https://litellm/v1'
+        'intranet_base_url' => '',
+        // Default model for assigned-key calls when the user has no override.
+        'intranet_model' => '',
     ],
     'setup' => [
         // Required by api/install.php. Generate with: openssl rand -base64 24

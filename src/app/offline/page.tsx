@@ -4,7 +4,7 @@ export default function OfflinePage() {
       <h1 className="title">You are offline</h1>
       <p className="muted">
         The server could not be reached. Your saved progress is still available; reconnect to the
-        intranet or VPN to sync and generate new content.
+        company network or VPN to sync and generate new content.
       </p>
       <div>
         {/* A full reload is intentional: the precache can serve the app shell offline. */}

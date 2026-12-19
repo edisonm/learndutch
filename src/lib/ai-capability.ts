@@ -1,6 +1,6 @@
 /**
  * AI capability advertised by the server (`/api/me`). It never contains a key;
- * it only says which key sources the current deployment allows.
+ * it only says which credential sources the current deployment allows.
  */
 export type AiMode = "server" | "byok" | "both" | "off";
 
@@ -10,10 +10,8 @@ export type AiCapability = {
   serverKey: boolean;
   /** Users may save a personal key in this browser. */
   allowUserKey: boolean;
-  /** Signed-in users on the intranet may fetch the company key. */
-  intranetKey?: boolean;
-  /** Intranet-only endpoint URL; only present for signed-in users. */
-  intranetKeyUrl?: string;
+  /** Signed-in user has an assigned LiteLLM virtual key and usable config. */
+  assignedAi?: boolean;
   /** False for guest mode; guests may only use their own key. */
   authenticated?: boolean;
 };

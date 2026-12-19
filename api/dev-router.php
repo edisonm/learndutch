@@ -27,6 +27,12 @@ if ($path === '/api/install.php') {
     return true;
 }
 
+if ($path === '/api/migrate.php') {
+    $_SERVER['SCRIPT_NAME'] = '/api/migrate.php';
+    require __DIR__ . '/migrate.php';
+    return true;
+}
+
 if ($path === '/api' || str_starts_with($path, '/api/')) {
     $_SERVER['SCRIPT_NAME'] = '/api/index.php';
     $_SERVER['SCRIPT_FILENAME'] = __DIR__ . '/index.php';

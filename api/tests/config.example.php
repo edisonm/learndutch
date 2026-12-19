@@ -29,6 +29,8 @@ return [
         'daily_limit' => 100,
         'timeout_seconds' => 10,
         'allow_private_base_url' => false,
+        'intranet_base_url' => '',
+        'intranet_model' => '',
     ],
     'setup' => [
         'token' => 'test-setup-token',

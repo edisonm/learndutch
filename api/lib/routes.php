@@ -78,7 +78,7 @@ function handle_me(): array
         'username' => $user['username'],
         'displayName' => $user['displayName'],
         'role' => $user['role'],
-        'ai' => ai_capability(true),
+        'ai' => ai_capability(assigned_ai_connection($user['id']) !== null),
     ];
 }
 
@@ -139,12 +139,31 @@ function handle_users_create(): array
 {
     require_admin();
     $body = decode_object_body(MAX_SMALL_JSON_BYTES);
+    $aiKeyProvided = property_exists($body, 'aiApiKey');
+    $aiKey = null;
+    if ($aiKeyProvided) {
+        if (!is_string($body->aiApiKey)) {
+            throw new HttpError('invalidAiKey', 400);
+        }
+        if (trim($body->aiApiKey) !== '') {
+            $aiKey = validate_ai_api_key_input($body->aiApiKey);
+        }
+    }
+    $aiModelProvided = property_exists($body, 'aiModel');
+    $aiModel = $aiModelProvided ? validate_ai_model_input($body->aiModel) : null;
+    if ($aiModelProvided && $aiModel !== null && $aiKey === null) {
+        throw new HttpError('invalidAiKey', 400);
+    }
     $user = create_user([
         'username' => $body->username ?? null,
         'displayName' => $body->displayName ?? null,
         'password' => $body->password ?? null,
         'role' => $body->role ?? null,
     ]);
+    if ($aiKey !== null) {
+        update_user_ai_credentials($user['id'], true, $aiKey, $aiModelProvided, $aiModel);
+        $user = find_user_by_id($user['id']) ?? $user;
+    }
     return ['user' => public_user($user)];
 }
 
@@ -189,8 +208,28 @@ function handle_user_update(string $id): array
     }
     $revoke = property_exists($body, 'revoke') && filter_var($body->revoke, FILTER_VALIDATE_BOOLEAN);
 
+    $aiKeyProvided = property_exists($body, 'aiApiKey');
+    $aiKey = null;
+    if ($aiKeyProvided) {
+        if (!is_string($body->aiApiKey)) {
+            throw new HttpError('invalidAiKey', 400);
+        }
+        if (trim($body->aiApiKey) !== '') {
+            $aiKey = validate_ai_api_key_input($body->aiApiKey);
+        }
+    }
+    $aiModelProvided = property_exists($body, 'aiModel');
+    $aiModel = $aiModelProvided ? validate_ai_model_input($body->aiModel) : null;
+
     if (find_user_by_id($id) === null) {
         throw new HttpError('unknownUser', 404);
+    }
+    if ($aiKeyProvided || $aiModelProvided) {
+        $existingCredentials = user_ai_credentials($id);
+        $resultingKey = $aiKeyProvided ? $aiKey : ($existingCredentials['apiKey'] ?? null);
+        if ($aiModelProvided && $aiModel !== null && $resultingKey === null) {
+            throw new HttpError('invalidAiKey', 400);
+        }
     }
     if ($active !== null) {
         set_user_active($id, $active);
@@ -206,6 +245,9 @@ function handle_user_update(string $id): array
     }
     if ($revoke) {
         revoke_user_sessions($id);
+    }
+    if ($aiKeyProvided || $aiModelProvided) {
+        update_user_ai_credentials($id, $aiKeyProvided, $aiKey, $aiModelProvided, $aiModel);
     }
     $user = find_user_by_id($id);
     if ($user === null) {

@@ -1,5 +1,4 @@
 import { setAiCapability, type AiCapability } from "./ai-capability";
-import { clearIntranetKey, refreshIntranetKey } from "./intranet-key";
 
 export type CurrentUser = {
   id: string;
@@ -32,7 +31,6 @@ async function loadGuestAiCapability(): Promise<void> {
     const res = await fetch("/api/ai-capability", { cache: "no-store" });
     if (!res.ok) return;
     const capability = (await res.json()) as AiCapability;
-    clearIntranetKey();
     setAiCapability({ ...capability, authenticated: false });
   } catch {
     // Offline: AI is unavailable anyway.
@@ -59,11 +57,6 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     setCurrentUser(user.id);
     const capability = user.ai ? { ...user.ai, authenticated: true } : null;
     setAiCapability(capability);
-    if (capability?.intranetKey && capability.intranetKeyUrl) {
-      void refreshIntranetKey(capability.intranetKeyUrl);
-    } else {
-      clearIntranetKey();
-    }
     return user;
   } catch {
     // Offline (or the server is unreachable): fall back to the last confirmed
@@ -90,7 +83,6 @@ export function setCurrentUser(id: string): void {
 
 export function clearCurrentUser(): void {
   activeUser = null;
-  clearIntranetKey();
   setAiCapability(null);
   try {
     localStorage.removeItem(ACTIVE_USER_KEY);

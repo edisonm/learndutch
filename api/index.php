@@ -99,6 +99,16 @@ try {
         }
         send_json(handle_ai_route($aiRoutes[$path], $method));
     }
+    $assignedAiRoutes = [
+        '/ai-prepare' => 'prepare',
+        '/ai-complete' => 'complete',
+    ];
+    if (isset($assignedAiRoutes[$path])) {
+        if ($method !== 'POST') {
+            throw new HttpError('Method Not Allowed', 405);
+        }
+        send_json(handle_assigned_ai_route($assignedAiRoutes[$path]));
+    }
 
     throw new HttpError('Not found', 404);
 } catch (HttpError $e) {

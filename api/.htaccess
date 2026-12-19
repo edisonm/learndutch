@@ -1,8 +1,8 @@
 Options -Indexes
 
-# Only index.php and the one-time installer are public entry points. Everything
-# else in this directory (libraries, tests, schema, content metadata) is
-# internal and must not be served directly.
+# Only index.php, the one-time installer and the one-time migration endpoint
+# are public entry points. Everything else in this directory (libraries,
+# tests, schema, content metadata) is internal and must not be served directly.
 RewriteEngine On
 
 # Preserve the Authorization header for BYOK requests on CGI/FastCGI/FPM.
@@ -21,5 +21,7 @@ RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^index\.php$ - [L]
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^install\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^migrate\.php$ - [L]
 
 RewriteRule ^ index.php [QSA,L]

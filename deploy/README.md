@@ -67,8 +67,9 @@ any configuration file or secrets.
 
 The root `.htaccess` forces HTTPS, sends `/api/*` requests to `api/index.php`,
 sets security/cache headers and serves `404.html`. Inside `api/`, a second
-`.htaccess` allows only `index.php` and `install.php` and denies `lib/`,
-`config.php`, `schema.sql`, `content.json`, `tests/` and other internal files.
+`.htaccess` allows only `index.php`, `install.php` and `migrate.php`, and
+denies `lib/`, `config.php`, `schema.sql`, `content.json`, `tests/` and other
+internal files.
 
 ## 4. Create the server configuration
 
@@ -113,7 +114,10 @@ return [
         'daily_limit' => 100,
         'timeout_seconds' => 120,
         'allow_private_base_url' => false,
-        'intranet_key_url' => '',
+        // Browser-facing HTTPS LiteLLM router for admin-assigned user keys.
+        // Example: 'https://litellm/v1' (default HTTPS port 443)
+        'intranet_base_url' => '',
+        'intranet_model' => '',
     ],
     'setup' => [
         // openssl rand -base64 24
@@ -130,17 +134,25 @@ Notes:
 - `ai.mode`:
   - `off` — AI disabled, everything else works.
   - `server` — use `ai.key` for all users, with `ai.daily_limit` per user/day.
-  - `byok` — users enter their own key in Settings (stored only in their
-    browser); `ai.key` is ignored.
-  - `both` — user browser key wins when present, otherwise `ai.key` is used
-    with the daily limit.
-- Set `ai.key`, `ai.model` and `ai.base_url` for company/server-key deployments.
-  Never put the server key in the static files or repository.
-- To keep the company key off this public server, deploy the standalone PHP
-  endpoint in `intranet/` on an intranet web server (see `intranet/README.md`),
-  keep `ai.mode` as `byok` with an empty `ai.key`, and set
-  `ai.intranet_key_url` (or `AI_INTRANET_KEY_URL`) to that endpoint's HTTPS URL.
-  Signed-in users on the intranet fetch it automatically.
+  - `byok` — signed-in users can use a LiteLLM virtual key assigned by an
+    admin, or enter their own key in Settings (stored only in their browser);
+    `ai.key` is ignored.
+  - `both` — signed-in users use their saved personal key first, then their
+    assigned key, then `ai.key` with the daily limit.
+- Set `ai.key`, `ai.model` and `ai.base_url` for server-key deployments. Never
+  put the server key in the static files or repository.
+- To use per-user LiteLLM keys, set `ai.intranet_base_url` (or
+  `AI_INTRANET_BASE_URL`) to the browser-facing HTTPS LiteLLM endpoint
+  including `/v1`, for example `https://litellm/v1`, and optionally set
+  `ai.intranet_model` (or `AI_INTRANET_MODEL`) as the default model. Keep
+  `ai.mode` as `byok` or `both` and `ai.key` empty if all AI should use
+  assigned keys. LiteLLM must allow CORS from the site origin and use a
+  certificate trusted by employee browsers. In **Settings → Users**, create or
+  edit accounts and set **AI API key** (the LiteLLM virtual key) and an
+  optional per-user **AI model**. The public API returns the assigned key only
+  to that signed-in user's browser during an AI request, so enforce model,
+  budget, RPM/TPM and revocation limits in LiteLLM; `ai.daily_limit` is
+  advisory for assigned-key calls.
 - Keep the config file permissions restrictive (`0600` if File Manager allows
   it). Since it returns a PHP array it prints nothing if requested over HTTP,
   but it should still live outside web roots.
@@ -161,8 +173,8 @@ the tables from `api/schema.sql` and the first admin account.
 The installer refuses to run again once any user exists. After the first
 admin is created:
 
-1. Delete `api/install.php` in File Manager (recommended), or at least clear
-   `setup.token` in the config file.
+1. Delete `api/install.php` and `api/migrate.php` in File Manager
+   (recommended), or at least clear `setup.token` in the config file.
 2. Keep `api/.htaccess` in place.
 
 ## 6. Sign in and verify
@@ -186,8 +198,20 @@ admin is created:
 4. Remove `api/install.php` again if the fresh archive restored it (the
    installer still refuses to run once users exist, but deleting it removes
    the endpoint).
-5. Keep the database as-is; schema changes, if any, are applied by the
-   installer on a fresh setup only.
+5. Keep the database as-is. On an existing installation that predates the
+   `user_ai_keys` table, run the idempotent migration once with the setup token
+   from `learndutch-config.php`:
+
+   ```bash
+   curl -X POST https://dutch.edisonm.com/api/migrate.php \
+     -H 'Content-Type: application/json' \
+     -d '{"token":"YOUR_SETUP_TOKEN"}'
+   ```
+
+   It returns `{"ok":true}` and is safe to repeat. Afterwards remove
+   `api/migrate.php` and `api/install.php` from the docroot and/or clear
+   `setup.token`. Fresh installations through `api/install.php` create the
+   table automatically.
 6. Reload the site. The service worker is served with `Cache-Control:
    no-cache`, and HTML is no-cache, so the new version is picked up promptly.
 
@@ -204,9 +228,11 @@ admin is created:
   allowed `learndutch-config.php` location.
 - **Login works but cookies do not persist**: ensure HTTPS is active and that
   `auth.cookie_secure` is not incorrectly set to `true` on plain HTTP.
-- **AI returns `503`**: `ai.mode` is `off`, or `server`/`both` mode has no
-  `ai.key`/`ai.model`. **400 "API key required"** in `byok`/`both` means no
-  browser key was saved.
+- **AI returns `503`**: `ai.mode` is `off`, `server`/`both` mode has no
+  `ai.key`/`ai.model`, or assigned-key mode has no `ai.intranet_base_url` or
+  model. **400 "API key required"** in `byok`/`both` means no browser key was
+  saved. **403 "No AI key is assigned to this account."** means an admin has
+  not assigned a virtual key to that user; set one in **Settings → Users**.
 - **Database "access denied"**: use cPanel's full prefixed user/database names
   and confirm the user is added to the database with privileges.
 

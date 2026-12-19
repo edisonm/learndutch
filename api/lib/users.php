@@ -2,9 +2,12 @@
 declare(strict_types=1);
 
 const DUMMY_PASSWORD_HASH = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+const USER_AI_KEY_MAX_LENGTH = 1024;
+const USER_AI_MODEL_MAX_LENGTH = 200;
 
 function map_user_row(array $row): array
 {
+    $aiModel = $row['ai_model'] ?? null;
     return [
         'id' => (string) $row['id'],
         'username' => (string) $row['username'],
@@ -16,6 +19,8 @@ function map_user_row(array $row): array
         'createdAt' => (string) $row['created_at'],
         'updatedAt' => (string) $row['updated_at'],
         'lastLoginAt' => $row['last_login_at'] !== null ? (string) $row['last_login_at'] : null,
+        'aiKeySet' => (bool) (int) ($row['ai_key_set'] ?? 0),
+        'aiModel' => is_string($aiModel) && trim($aiModel) !== '' ? trim($aiModel) : null,
     ];
 }
 
@@ -30,12 +35,17 @@ function public_user(array $user): array
         'createdAt' => $user['createdAt'],
         'updatedAt' => $user['updatedAt'],
         'lastLoginAt' => $user['lastLoginAt'],
+        'aiKeySet' => (bool) ($user['aiKeySet'] ?? false),
+        'aiModel' => $user['aiModel'] ?? null,
     ];
 }
 
 function find_user_by_id(string $id): ?array
 {
-    $stmt = db()->prepare('SELECT * FROM users WHERE id = ? LIMIT 1');
+    $stmt = db()->prepare(
+        'SELECT u.*, CASE WHEN k.user_id IS NULL THEN 0 ELSE 1 END AS ai_key_set, k.model AS ai_model '
+        . 'FROM users u LEFT JOIN user_ai_keys k ON k.user_id = u.id WHERE u.id = ? LIMIT 1'
+    );
     $stmt->execute([$id]);
     $row = $stmt->fetch();
     return $row ? map_user_row($row) : null;
@@ -47,7 +57,10 @@ function find_user_by_username(string $username): ?array
     if ($username === '') {
         return null;
     }
-    $stmt = db()->prepare('SELECT * FROM users WHERE username = ? LIMIT 1');
+    $stmt = db()->prepare(
+        'SELECT u.*, CASE WHEN k.user_id IS NULL THEN 0 ELSE 1 END AS ai_key_set, k.model AS ai_model '
+        . 'FROM users u LEFT JOIN user_ai_keys k ON k.user_id = u.id WHERE u.username = ? LIMIT 1'
+    );
     $stmt->execute([$username]);
     $row = $stmt->fetch();
     return $row ? map_user_row($row) : null;
@@ -55,7 +68,10 @@ function find_user_by_username(string $username): ?array
 
 function list_users(): array
 {
-    $rows = db()->query('SELECT * FROM users ORDER BY username ASC')->fetchAll();
+    $rows = db()->query(
+        'SELECT u.*, CASE WHEN k.user_id IS NULL THEN 0 ELSE 1 END AS ai_key_set, k.model AS ai_model '
+        . 'FROM users u LEFT JOIN user_ai_keys k ON k.user_id = u.id ORDER BY u.username ASC'
+    )->fetchAll();
     return array_map('map_user_row', $rows);
 }
 
@@ -133,6 +149,91 @@ function validate_admin_input_username(string $username): string
         throw new HttpError('invalidUsername', 400);
     }
     return $username;
+}
+
+function validate_ai_api_key_input(mixed $value): string
+{
+    if (!is_string($value)) {
+        throw new HttpError('invalidAiKey', 400);
+    }
+    $key = trim($value);
+    if (
+        $key === ''
+        || strlen($key) > USER_AI_KEY_MAX_LENGTH
+        || preg_match('/[\x00-\x20\x7f]/', $key) === 1
+    ) {
+        throw new HttpError('invalidAiKey', 400);
+    }
+    return $key;
+}
+
+function validate_ai_model_input(mixed $value): ?string
+{
+    if (!is_string($value)) {
+        throw new HttpError('invalidAiModel', 400);
+    }
+    $model = trim($value);
+    if ($model === '') {
+        return null;
+    }
+    if (strlen($model) > USER_AI_MODEL_MAX_LENGTH || preg_match('/[\x00-\x1f\x7f]/', $model) === 1) {
+        throw new HttpError('invalidAiModel', 400);
+    }
+    return $model;
+}
+
+function user_ai_credentials(string $userId): ?array
+{
+    $stmt = db()->prepare('SELECT api_key, model FROM user_ai_keys WHERE user_id = ? LIMIT 1');
+    $stmt->execute([$userId]);
+    $row = $stmt->fetch();
+    if (!$row) {
+        return null;
+    }
+    $key = trim((string) $row['api_key']);
+    if ($key === '') {
+        return null;
+    }
+    $model = isset($row['model']) && is_string($row['model']) ? trim($row['model']) : '';
+    return [
+        'apiKey' => $key,
+        'model' => $model !== '' ? $model : null,
+    ];
+}
+
+/**
+ * Applies validated AI credential changes. Null $apiKey with $keyProvided
+ * clears the assignment; omitting a field leaves it unchanged.
+ */
+function update_user_ai_credentials(
+    string $userId,
+    bool $keyProvided,
+    ?string $apiKey,
+    bool $modelProvided,
+    ?string $model
+): void {
+    $existing = user_ai_credentials($userId);
+    $existingKey = $existing['apiKey'] ?? null;
+    $existingModel = $existing['model'] ?? null;
+
+    $nextKey = $keyProvided ? $apiKey : $existingKey;
+    $nextModel = $modelProvided ? $model : $existingModel;
+
+    if ($nextKey === null) {
+        if ($modelProvided && $model !== null) {
+            throw new HttpError('invalidAiKey', 400);
+        }
+        $stmt = db()->prepare('DELETE FROM user_ai_keys WHERE user_id = ?');
+        $stmt->execute([$userId]);
+    } else {
+        $stmt = db()->prepare(
+            'INSERT INTO user_ai_keys (user_id, api_key, model, updated_at) VALUES (?, ?, ?, ?) '
+            . 'ON DUPLICATE KEY UPDATE api_key = VALUES(api_key), model = VALUES(model), updated_at = VALUES(updated_at)'
+        );
+        $stmt->execute([$userId, $nextKey, $nextModel, now_iso()]);
+    }
+    $touch = db()->prepare('UPDATE users SET updated_at = ? WHERE id = ?');
+    $touch->execute([now_iso(), $userId]);
 }
 
 function authenticate_local(string $username, string $password): array

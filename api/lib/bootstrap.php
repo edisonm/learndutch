@@ -16,3 +16,4 @@ require_once __DIR__ . '/content.php';
 require_once __DIR__ . '/ai.php';
 require_once __DIR__ . '/ai_routes.php';
 require_once __DIR__ . '/routes.php';
+require_once __DIR__ . '/assigned_ai.php';

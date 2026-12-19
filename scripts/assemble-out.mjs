@@ -37,6 +37,7 @@ await rm(outApi, { recursive: true, force: true });
 await mkdir(outApi, { recursive: true });
 await cp(path.join(apiDir, "index.php"), path.join(outApi, "index.php"));
 await cp(path.join(apiDir, "install.php"), path.join(outApi, "install.php"));
+await cp(path.join(apiDir, "migrate.php"), path.join(outApi, "migrate.php"));
 await cp(path.join(apiDir, "schema.sql"), path.join(outApi, "schema.sql"));
 await cp(path.join(apiDir, "content.json"), path.join(outApi, "content.json"));
 await cp(path.join(apiDir, ".htaccess"), path.join(outApi, ".htaccess"));
