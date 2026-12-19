@@ -1,8 +1,11 @@
+import { setAiCapability, type AiCapability } from "./ai-capability";
+
 export type CurrentUser = {
   id: string;
   username: string;
   displayName: string;
   role: "admin" | "member";
+  ai?: AiCapability;
 };
 
 const ACTIVE_USER_KEY = "learndutch.activeUser";
@@ -35,6 +38,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     if (!res.ok) throw new Error(`me failed (${res.status})`);
     const user = (await res.json()) as CurrentUser;
     setCurrentUser(user.id);
+    setAiCapability(user.ai ?? null);
     return user;
   } catch {
     // Offline (or the server is unreachable): fall back to the last confirmed
@@ -61,6 +65,7 @@ export function setCurrentUser(id: string): void {
 
 export function clearCurrentUser(): void {
   activeUser = null;
+  setAiCapability(null);
   try {
     localStorage.removeItem(ACTIVE_USER_KEY);
   } catch {
@@ -87,6 +92,14 @@ export function readScoped(name: string): string | null {
 export function writeScoped(name: string, value: string): void {
   try {
     localStorage.setItem(scopedKey(name), value);
+  } catch {
+    // Ignore.
+  }
+}
+
+export function removeScoped(name: string): void {
+  try {
+    localStorage.removeItem(scopedKey(name));
   } catch {
     // Ignore.
   }

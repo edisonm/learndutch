@@ -1,0 +1,34 @@
+/**
+ * AI capability advertised by the server (`/api/me`). It never contains a key;
+ * it only says which key sources the current deployment allows.
+ */
+export type AiMode = "server" | "byok" | "both" | "off";
+
+export type AiCapability = {
+  mode: AiMode;
+  /** A server-side API key is configured. */
+  serverKey: boolean;
+  /** Users may save a personal key in this browser. */
+  allowUserKey: boolean;
+};
+
+let capability: AiCapability | null = null;
+const listeners = new Set<() => void>();
+
+function notify(): void {
+  listeners.forEach((callback) => callback());
+}
+
+export function setAiCapability(next: AiCapability | null): void {
+  capability = next;
+  notify();
+}
+
+export function getAiCapability(): AiCapability | null {
+  return capability;
+}
+
+export function subscribeAiCapability(callback: () => void): () => void {
+  listeners.add(callback);
+  return () => listeners.delete(callback);
+}

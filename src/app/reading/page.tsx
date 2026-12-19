@@ -16,9 +16,12 @@ import { useCoursePreference } from "@/lib/course-preference";
 import { CourseSelect } from "@/components/course-select";
 import { SpeakButton } from "@/components/speak-button";
 import { useI18n } from "@/i18n/provider";
+import { AiGate } from "@/components/ai-gate";
+import { useAiAccess } from "@/lib/ai-settings";
 
 export default function ReadingPage() {
   const { locale, t } = useI18n();
+  const access = useAiAccess();
   const [unit] = useCoursePreference();
   const [reading, setReading] = useState<Reading | null>(null);
   const [readings, setReadings] = useState<Reading[]>([]);
@@ -37,6 +40,7 @@ export default function ReadingPage() {
   const current = unitById(unit);
 
   async function generate() {
+    if (!access.enabled) return;
     setGenerating(true);
     setError(null);
     try {
@@ -92,7 +96,8 @@ export default function ReadingPage() {
         </div>
 
         <div className="stack stack-3">
-          <button onClick={generate} disabled={generating} className="btn">
+          <AiGate />
+          <button onClick={generate} disabled={generating || !access.enabled} className="btn">
             {generating ? t("reading.generating") : t("reading.generate")}
           </button>
           {current && <p className="hint">{t("course.unit", { number: current.number })}</p>}

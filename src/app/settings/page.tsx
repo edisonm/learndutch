@@ -1,0 +1,30 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AdminUsersCard } from "@/components/admin-users-card";
+import { AiSettingsCard } from "@/components/ai-settings-card";
+import { useI18n } from "@/i18n/provider";
+import { getCurrentUser, type CurrentUser } from "@/lib/current-user";
+
+export default function SettingsPage() {
+  const { t } = useI18n();
+  const [user, setUser] = useState<CurrentUser | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getCurrentUser().then((next) => {
+      if (!cancelled) setUser(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <div className="stack stack-8">
+      <h1 className="title">{t("settings.title")}</h1>
+      <AiSettingsCard />
+      {user?.role === "admin" ? <AdminUsersCard currentUserId={user.id} /> : null}
+    </div>
+  );
+}

@@ -10,6 +10,8 @@ import { bandById } from "@/content/bands";
 import { units, unitsByBand, unitById } from "@/content/units";
 import { useCoursePreference } from "@/lib/course-preference";
 import { useI18n } from "@/i18n/provider";
+import { AiGate } from "@/components/ai-gate";
+import { useAiAccess } from "@/lib/ai-settings";
 import { SpeakButton } from "@/components/speak-button";
 
 const SESSION_SIZE = 20;
@@ -101,6 +103,7 @@ export default function FlashcardsPage() {
 
 function Review({ deck, onExit }: { deck: Deck; onExit: () => void }) {
   const { locale, t } = useI18n();
+  const access = useAiAccess();
   const [queue, setQueue] = useState<VocabCard[] | null>(null);
   const [inDeck, setInDeck] = useState(0);
   const [index, setIndex] = useState(0);
@@ -135,6 +138,7 @@ function Review({ deck, onExit }: { deck: Deck; onExit: () => void }) {
   }
 
   async function generate() {
+    if (!access.enabled) return;
     const perCardMs = expectedGenerateMs() / GENERATE_COUNT;
     const started = Date.now();
     setProgress(1);
@@ -224,7 +228,8 @@ function Review({ deck, onExit }: { deck: Deck; onExit: () => void }) {
       )}
 
       <div className="stack stack-3">
-        <button onClick={generate} disabled={progress !== null} className="btn">
+        <AiGate />
+        <button onClick={generate} disabled={progress !== null || !access.enabled} className="btn">
           {progress !== null
             ? t("flashcards.generatingProgress", { done: progress, total: GENERATE_COUNT })
             : t("flashcards.generate", { count: GENERATE_COUNT })}

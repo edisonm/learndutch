@@ -8,9 +8,12 @@ import { scheduleSync } from "@/lib/sync";
 import { useCoursePreference } from "@/lib/course-preference";
 import { CourseSelect } from "@/components/course-select";
 import { useI18n } from "@/i18n/provider";
+import { AiGate } from "@/components/ai-gate";
+import { useAiAccess } from "@/lib/ai-settings";
 
 export default function WritingPage() {
   const { locale, t } = useI18n();
+  const access = useAiAccess();
   const [unit] = useCoursePreference();
   const [text, setText] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -19,7 +22,7 @@ export default function WritingPage() {
 
   async function submit() {
     const input = text.trim();
-    if (!input) return;
+    if (!input || !access.enabled) return;
     setBusy(true);
     setError(null);
     try {
@@ -42,17 +45,19 @@ export default function WritingPage() {
         <CourseSelect />
       </div>
       <p className="muted">{t("writing.intro")}</p>
+      <AiGate />
 
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         maxLength={2000}
+        disabled={!access.enabled}
         rows={6}
         placeholder="Schrijf hier je tekst…"
         className="field field-lg field-wide"
       />
       <div className="row-gap">
-        <button onClick={submit} disabled={busy || !text.trim()} className="btn-primary">
+        <button onClick={submit} disabled={busy || !text.trim() || !access.enabled} className="btn-primary">
           {busy ? t("writing.checking") : t("writing.check")}
         </button>
         <span className="hint">{text.length} / 2000</span>

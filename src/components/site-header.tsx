@@ -7,6 +7,7 @@ import { LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/locales";
 import { type MessageKey } from "@/i18n/messages";
 import { useI18n } from "@/i18n/provider";
 import { getCurrentUser, type CurrentUser } from "@/lib/current-user";
+import { isLoginPath } from "@/lib/paths";
 import { useResolvedTheme } from "@/lib/theme";
 import { LogoutLink } from "./logout-link";
 
@@ -24,6 +25,7 @@ const links: { href: string; label: MessageKey }[] = [
   { href: "/speaking", label: "nav.speaking" },
   { href: "/lists", label: "nav.lists" },
   { href: "/backup", label: "nav.backup" },
+  { href: "/settings", label: "nav.settings" },
 ];
 
 const localeFlags: Record<Locale, string> = {
@@ -40,7 +42,7 @@ export function SiteHeader() {
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const isLogin = pathname === "/login";
+  const isLogin = isLoginPath(pathname);
   const menuOpen = menuPath === pathname;
 
   useEffect(() => {

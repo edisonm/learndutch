@@ -16,12 +16,36 @@ This is a self-hosted application. Relevant issues include:
 - access to another account's synced state
 - exposure of API keys or other secrets
 - injection in AI prompts or rendered content
-- path traversal or file access in the server-side storage
+- SQL injection, path traversal or file access in the PHP API
+- server-side request forgery via user-supplied AI base URLs
 
 ## Deployment notes
 
-- Set a random `AUTH_SECRET` and keep `.env.local` private.
-- Put the app behind HTTPS in production.
-- Restrict `DATA_DIR` to the service account and back it up.
-- Keep dependencies up to date.
-- The login endpoint is rate limited; do not disable that in production.
+- Keep `learndutch-config.php` outside all web roots (preferably the cPanel
+  home directory) and never commit it. `api/config.php` is a fallback and is
+  denied by `api/.htaccess`; keep `api/.htaccess` and the root `.htaccess` in
+  place.
+- Set a random `auth.secret` (for example `openssl rand -base64 32`). Session
+  cookies are signed HMAC-SHA256 tokens, HttpOnly and SameSite=Lax, and are
+  marked Secure on HTTPS.
+- Serve the site over HTTPS only. The root `.htaccess` redirects HTTP to HTTPS;
+  enable cPanel AutoSSL or another valid certificate.
+- Set a strong MySQL user password and grant least privilege. Restrict the
+  database user to the LearnDutch database. Back up the database regularly.
+- Run `api/install.php` once with a random `setup.token`, then delete
+  `api/install.php` (or clear `setup.token`). The installer refuses to run
+  again once a user exists.
+- Server-side AI keys belong only in the server config. In `byok` and `both`
+  modes, user keys are stored in browser `localStorage` scoped per account and
+  sent over HTTPS in the `Authorization` header; they are never written to
+  MySQL or logs. The API reports only capabilities in `/api/me`, never a key.
+- Keep `ai.allow_private_base_url` disabled unless you deliberately use a
+  trusted private AI gateway. User-supplied base URLs must be HTTPS, public
+  IPs, no custom ports/credentials/queries, and redirects are not followed.
+- Login failures are rate limited in MySQL (5 failures per 15 minutes per IP
+  and per username). Do not disable this in production.
+- Keep PHP and its extensions up to date. Required extensions: `pdo_mysql`,
+  `curl`, `mbstring`, `openssl`, `iconv` and `json`.
+- The admin UI guards the last active admin from being disabled, demoted or
+  deleted, and sensitive account changes bump `session_version` to revoke
+  sessions.

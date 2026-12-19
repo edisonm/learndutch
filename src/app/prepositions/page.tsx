@@ -8,6 +8,8 @@ import { useCoursePreference, useListPreference } from "@/lib/course-preference"
 import { scheduleSync } from "@/lib/sync";
 import { generatePrepositionSentences } from "@/lib/ai";
 import { useI18n } from "@/i18n/provider";
+import { AiGate } from "@/components/ai-gate";
+import { useAiAccess } from "@/lib/ai-settings";
 
 const PER_ROUND = 10;
 
@@ -51,6 +53,7 @@ function staticPool(items: PrepositionCombination[]): RoundSentence[] {
 
 export default function PrepositionsPage() {
   const { t, locale } = useI18n();
+  const access = useAiAccess();
   const [unit] = useCoursePreference();
   const [listId, setListId] = useListPreference("prepositions");
   const [lists, setLists] = useState<CustomList[]>([]);
@@ -89,6 +92,7 @@ export default function PrepositionsPage() {
   }
 
   async function generate() {
+    if (!access.enabled) return;
     setGenerating(true);
     setError(null);
     try {
@@ -155,10 +159,11 @@ export default function PrepositionsPage() {
           <button onClick={() => start(staticPool(items))} className="btn-primary" disabled={items.length === 0}>
             {t("prepositions.start")}
           </button>
-          <button onClick={generate} disabled={generating || custom !== null} className="btn">
+          <button onClick={generate} disabled={generating || !access.enabled || custom !== null} className="btn">
             {generating ? t("prepositions.generating") : t("prepositions.generate")}
           </button>
         </div>
+        <AiGate />
         {custom && <p className="hint">{t("lists.aiDisabled")}</p>}
         {error && <p className="alert">{error}</p>}
       </div>

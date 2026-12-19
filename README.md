@@ -38,71 +38,144 @@ vocabulary deck.
   private practice. Custom lists are stored with your account, synced across
   devices, and never sent to the AI.
 - **Backup and sync** — export/import a JSON backup; progress is mirrored to
-  the server so you can continue on another device.
+  MySQL through the PHP API so you can continue on another device.
 - **Installable PWA** — add it to your home screen; the app shell and your
   progress work offline.
 
 ## Tech stack
 
-- Next.js (App Router) and React
+- Next.js (App Router) and React, exported as static files (`out/`)
 - TypeScript
 - Dexie (IndexedDB) for local data
 - Serwist for the service worker
+- Apache + PHP 8.1+ + MySQL/MariaDB for accounts, sync and the AI proxy
 - Any OpenAI-compatible chat completions API for the AI features
 
-## Getting started
+There is no Node.js runtime on the production host. Apache serves the static
+export and routes `/api/*` to the PHP front controller in `api/`.
 
-Requirements: Node.js 20 or newer and npm.
+## Getting started (local)
+
+Requirements: Node.js 20 or newer, npm, PHP 8.1+ CLI with the `pdo_mysql`,
+`curl`, `mbstring`, `openssl`, `iconv` and `json` extensions, and a local
+MySQL/MariaDB database.
 
 ```bash
 npm install
-cp .env.example .env.local
-# edit .env.local, then:
-npm run dev
+cp api/config.example.php api/config.php
+# Edit api/config.php with your local database credentials, AUTH secret and
+# setup token. api/config.php is gitignored and blocked by api/.htaccess.
+npm run dev:api   # terminal 1: PHP API on http://127.0.0.1:8081
+npm run dev       # terminal 2: Next.js on http://localhost:3000
 ```
 
-Open <http://localhost:3000>.
+Create the first admin account at <http://localhost:3000/api/install.php>
+using the `setup.token` from `api/config.php`. Then sign in at
+<http://localhost:3000/login>. During development Next.js proxies `/api/*` to
+the PHP server.
 
-### Accounts
-
-The app has its own login. On first start it seeds an admin account from
-`AUTH_USER` and `AUTH_PASSWORD_HASH` in `.env.local`. Generate the hash with:
+To test the production static build locally:
 
 ```bash
-node deploy/hash-password.mjs 'your password'
+npm run build      # writes out/ (static site + PHP API + .htaccess)
+npm run preview    # serves out/ on http://localhost:3000 (no PHP API)
 ```
 
-A random `AUTH_SECRET` is required to sign sessions:
+`npm run build` also runs `scripts/export-content.mjs` to generate
+`api/content.json`, builds the Serwist service worker from `out/`, and
+assembles `out/api/` without tests or local configuration.
 
-```bash
-openssl rand -base64 32
-```
+## Deployment (cPanel / Apache / PHP / MySQL)
 
-Create and manage accounts with the CLI:
+The production target is a cPanel shared hosting account (no SSH or Node on
+the host) with a subdomain such as `dutch.edisonm.com`. Deploy through
+cPanel's **File Manager**:
 
-```bash
-node deploy/users.mjs list
-node deploy/users.mjs add maria --name "Maria" --password 'a strong password'
-```
+1. In cPanel **MySQL Databases**, create a database and a user, and grant that
+   user all privileges on the database.
+2. Run `npm run package` locally. This builds the site and writes
+   `dist/learndutch-docroot.zip`.
+3. In cPanel **File Manager**, open the subdomain's document root (not the
+   parent `edisonm.com` site), upload `dist/learndutch-docroot.zip`, and
+   extract it there. Make sure hidden files are shown so `.htaccess` is kept.
+4. Copy `api/config.example.php` to `learndutch-config.php` in your cPanel
+   home directory (outside all web roots), or one directory above the
+   subdomain docroot. Fill in the database credentials, a random
+   `auth.secret`, the `setup.token`, and the AI mode/keys. `api/config.php`
+   is a fallback if you can only edit inside the docroot; `api/.htaccess`
+   denies direct web requests to it.
+5. Visit `https://dutch.edisonm.com/api/install.php` in a browser and create
+   the first admin account with the setup token.
+6. Delete `api/install.php` (or at least clear `setup.token`) after setup.
+7. Sign in at `https://dutch.edisonm.com/login`. Manage accounts and AI
+   settings from the **Settings** page.
 
-### Environment variables
+See [`deploy/README.md`](deploy/README.md) for the full File Manager checklist,
+updates and troubleshooting.
 
-See `.env.example` for the full list.
+## AI configuration
 
-| Variable | Purpose |
+The PHP API supports four modes for `ai.mode` (or the `AI_MODE` environment
+variable):
+
+| Mode | Behaviour |
 | --- | --- |
-| `OPENAI_API_KEY` | API key for the AI provider. |
-| `OPENAI_BASE_URL` | OpenAI-compatible endpoint, including `/v1`. |
-| `OPENAI_MODEL` | Model name. |
-| `OPENAI_REASONING_EFFORT` | Optional; set to `minimal` for local reasoning models. |
-| `AI_DAILY_LIMIT` | Optional daily AI request limit per user (default 100, `0` disables). |
-| `AUTH_MODE` | `local` uses the built-in account file. |
-| `AUTH_SECRET` | Secret used to sign session cookies. |
-| `AUTH_USER`, `AUTH_PASSWORD_HASH` | Optional bootstrap/break-glass account. |
-| `DATA_DIR` | Where accounts, synced state and AI usage are stored. Defaults to `./.data`. |
+| `off` | AI endpoints return `503`. The rest of the app works offline of AI. |
+| `server` | Uses the server API key in the config. Users cannot add their own key. Calls count against the per-user daily limit. |
+| `byok` | Each user saves their own API key in the browser. The server key is ignored. User keys are never stored on the server. |
+| `both` | A user's saved browser key wins when present (no daily limit). Otherwise the server key is used with the daily limit. |
 
-AI features are optional. Without an API key the static curriculum, flashcards,
-grammar, quiz, verbs and prepositions still work.
+Configuration keys in `learndutch-config.php`:
+
+| Key | Purpose |
+| --- | --- |
+| `db.host`, `db.port`, `db.socket`, `db.name`, `db.user`, `db.pass` | MySQL connection. cPanel usually uses `localhost` and prefixed names such as `edisonm_learndutch`. |
+| `auth.secret` | Random secret used to sign session cookies. Required. Generate with `openssl rand -base64 32`. |
+| `auth.cookie_secure` | `null` auto-detects HTTPS; set `true` to always mark cookies Secure. |
+| `ai.mode` | `off`, `server`, `byok` or `both`. |
+| `ai.key` | Server-side AI API key (used for `server` and as fallback in `both`). |
+| `ai.base_url` | OpenAI-compatible endpoint including `/v1`. |
+| `ai.model`, `ai.reasoning_effort` | Model name and optional reasoning setting. |
+| `ai.daily_limit` | Per-user daily server-key call cap (default 100; `0` disables the cap). |
+| `ai.timeout_seconds` | Upstream request timeout. |
+| `ai.allow_private_base_url` | Only enable for a trusted private gateway; by default private/loopback destinations are rejected. |
+| `setup.token` | One-time token for `api/install.php`. |
+
+Environment variables `DB_HOST`, `DB_PORT`, `DB_SOCKET`, `DB_NAME`, `DB_USER`,
+`DB_PASS`, `AUTH_SECRET`, `AUTH_COOKIE_SECURE`, `AI_MODE`, `AI_API_KEY`,
+`AI_BASE_URL`, `AI_MODEL`, `AI_REASONING_EFFORT`, `AI_DAILY_LIMIT`,
+`AI_TIMEOUT_SECONDS`, `AI_ALLOW_PRIVATE_BASE_URL` and `SETUP_TOKEN` override
+the config file when set by the host. See `.env.example`.
+
+Browser-supplied keys (BYOK) are stored only in the browser's `localStorage`,
+scoped per account, and sent over HTTPS in the `Authorization` header to the
+same-origin API. They are kept in memory only for the upstream request and are
+never written to MySQL, logs or a config file. The `/api/me` response reports
+only capabilities (`mode`, `serverKey`, `allowUserKey`), never a key.
+
+AI features are optional. Without a key (or with mode `off`), the static
+curriculum, flashcards, grammar, quiz, verbs and prepositions still work.
+
+## Accounts
+
+Accounts live in MySQL. There is no CLI or SSH step required on the host:
+
+- The first admin is created through `api/install.php` using `setup.token`.
+- Admins can create users, change display names, set roles, reset passwords,
+  disable/enable accounts, revoke sessions and delete users from **Settings →
+  Users**.
+- The last active admin cannot be disabled, demoted or deleted.
+- Passwords use PHP's `password_hash` (`argon2id` when available, otherwise
+  `bcrypt`). Sessions use signed HttpOnly cookies and a per-user
+  `session_version` for revocation.
+
+## Migration from the old Node server
+
+Older versions of LearnDutch ran as a Next.js Node server with file storage
+and a `users.json` CLI. That deployment (`.data/`, `deploy.sh`, Caddy/systemd
+files and `deploy/users.mjs`) has been removed. Production now uses the static
+export plus PHP/MySQL API described above. Accounts are created fresh through
+the web installer and admin UI.
 
 ## Custom lists
 
@@ -128,20 +201,32 @@ have the right to use.
 
 ## Data and privacy
 
-- Learning progress lives in IndexedDB in your browser and is mirrored to the
-  server as a JSON snapshot per account, so it can follow you across devices.
-- Accounts and snapshots are stored in `DATA_DIR` (default `./.data`).
+- Learning progress lives in IndexedDB in your browser and is mirrored to
+  MySQL as a JSON snapshot per account, so it can follow you across devices.
+- Accounts, snapshots and AI usage counts are stored in MySQL.
 - AI requests send only the current unit, level and the exercise text you are
   working on. Custom lists are never included.
 - There is no analytics or third-party tracking.
 
-## Deployment
+## Tests
 
-The app is a standard Next.js server. `npm run build` also generates the
-service worker with Serwist; `npm start` serves the production build on
-`127.0.0.1:3000`.
+With a local PHP 8.1+ CLI and a dedicated test MySQL/MariaDB database (the
+database name must end in `_test`), copy `api/tests/config.example.php` to a
+location outside the repository, fill in the credentials and run:
 
-For a small self-hosted setup behind Caddy, see [`deploy/README.md`](deploy/README.md).
+```bash
+cp api/tests/config.example.php /tmp/learndutch-test-config.php
+# edit /tmp/learndutch-test-config.php
+LEARNDUTCH_CONFIG=/tmp/learndutch-test-config.php npm run test:api
+```
+
+The test suite covers session signing, snapshot sanitisation, password
+hashing, MySQL schema/users/admin guards, rate limiting, state optimistic
+concurrency, AI mode resolution, SSRF checks, quota, AI parsers, a mock
+provider integration and the HTTP API routes. The runner refuses to wipe a
+database whose name does not end in `_test`.
+
+Lint with `npm run lint`.
 
 ## Contributing
 

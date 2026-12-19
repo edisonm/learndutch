@@ -17,9 +17,12 @@ import { CourseSelect } from "@/components/course-select";
 import { SpeakButton } from "@/components/speak-button";
 import { pickText } from "@/i18n/locales";
 import { useI18n } from "@/i18n/provider";
+import { AiGate } from "@/components/ai-gate";
+import { useAiAccess } from "@/lib/ai-settings";
 
 export default function GrammarPage() {
   const { locale, t } = useI18n();
+  const access = useAiAccess();
   const [unit] = useCoursePreference();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [generated, setGenerated] = useState<Lesson[]>([]);
@@ -40,6 +43,7 @@ export default function GrammarPage() {
   const completed = available.filter((l) => progress[l.id]).length;
 
   async function generate() {
+    if (!access.enabled) return;
     setGenerating(true);
     setError(null);
     try {
@@ -88,9 +92,10 @@ export default function GrammarPage() {
         </div>
 
         <div className="stack stack-3">
+          <AiGate />
           <button
             onClick={generate}
-            disabled={generating || (current?.grammar.length ?? 0) === 0}
+            disabled={generating || !access.enabled || (current?.grammar.length ?? 0) === 0}
             className="btn"
           >
             {generating ? t("grammar.generating") : t("grammar.generate")}

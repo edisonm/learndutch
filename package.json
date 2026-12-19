@@ -10,10 +10,14 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build && serwist build serwist.config.mjs",
+    "build": "npm run export:content && next build && serwist build serwist.config.mjs && node scripts/assemble-out.mjs",
     "build:sw": "serwist build serwist.config.mjs",
-    "start": "next start -H 127.0.0.1 -p 3000",
-    "lint": "eslint"
+    "lint": "eslint",
+    "dev:api": "php -S 127.0.0.1:8081 api/dev-router.php",
+    "export:content": "node scripts/export-content.mjs",
+    "preview": "python3 -m http.server 3000 --directory out",
+    "test:api": "php api/tests/run.php",
+    "package": "npm run build && node scripts/package-out.mjs"
   },
   "dependencies": {
     "@serwist/next": "^9.6.0",

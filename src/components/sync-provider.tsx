@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { syncNow } from "@/lib/sync";
 import { getCurrentUser } from "@/lib/current-user";
+import { isLoginPath } from "@/lib/paths";
 
 const INITIAL_SYNC_TIMEOUT_MS = 1500;
 
@@ -22,11 +23,12 @@ function delay(ms: number): Promise<void> {
  */
 export function SyncProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const onLogin = isLoginPath(pathname);
   const [ready, setReady] = useState(false);
   const initialised = useRef(false);
 
   useEffect(() => {
-    if (pathname === "/login") return;
+    if (onLogin) return;
     if (initialised.current) return;
     initialised.current = true;
 
@@ -48,10 +50,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     void run().then((proceed) => {
       if (proceed) setReady(true);
     });
-  }, [pathname]);
+  }, [pathname, onLogin]);
 
   useEffect(() => {
-    if (pathname === "/login") return;
+    if (onLogin) return;
 
     const run = () => {
       // Offline, the request can only fail; wait for the next online/focus event.
@@ -72,8 +74,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("online", run);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [pathname]);
+  }, [pathname, onLogin]);
 
-  if (pathname !== "/login" && !ready) return null;
+  if (!onLogin && !ready) return null;
   return children;
 }

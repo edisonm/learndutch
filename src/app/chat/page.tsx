@@ -8,9 +8,12 @@ import { scheduleSync } from "@/lib/sync";
 import { useCoursePreference } from "@/lib/course-preference";
 import { CourseSelect } from "@/components/course-select";
 import { useI18n } from "@/i18n/provider";
+import { AiGate } from "@/components/ai-gate";
+import { useAiAccess } from "@/lib/ai-settings";
 
 export default function ChatPage() {
   const { locale, t } = useI18n();
+  const access = useAiAccess();
   const [unit] = useCoursePreference();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -20,7 +23,7 @@ export default function ChatPage() {
 
   async function send() {
     const content = input.trim();
-    if (!content || busy) return;
+    if (!content || busy || !access.enabled) return;
     const next: ChatMessage[] = [...messages, { role: "user", content }];
     setMessages(next);
     setInput("");
@@ -64,6 +67,7 @@ export default function ChatPage() {
         </div>
       </div>
       <p className="muted">{t("chat.intro")}</p>
+      <AiGate />
 
       <div className="card chat-log">
         {messages.length === 0 && <p className="muted">{t("chat.starter")}</p>}
@@ -88,10 +92,11 @@ export default function ChatPage() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           maxLength={2000}
+          disabled={!access.enabled}
           placeholder="Typ hier…"
           className="field field-lg field-grow"
         />
-        <button type="submit" disabled={busy || !input.trim()} className="btn-primary">
+        <button type="submit" disabled={busy || !input.trim() || !access.enabled} className="btn-primary">
           {t("chat.send")}
         </button>
       </form>

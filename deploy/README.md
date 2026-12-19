@@ -1,144 +1,213 @@
-# Deploying LearnDutch
+# Deploying LearnDutch with cPanel File Manager
 
-This is a minimal self-hosting example. Adapt it to your own infrastructure.
+Target: a cPanel shared-hosting subdomain such as `dutch.edisonm.com`, served
+by Apache with PHP 8.1+ and MySQL/MariaDB. No SSH, Composer, Node.js or FTP is
+needed on the host. Everything below is done in cPanel.
 
-The app runs as a **systemd user service** on port `127.0.0.1:3000`. **Caddy**
-runs as a system service, terminates TLS and proxies to the app:
+The existing static site at `https://edisonm.com/site/` is separate. Only
+upload to the document root of the `dutch.edisonm.com` subdomain.
 
-```
-browser ──https──> Caddy :443 ──http──> Next.js 127.0.0.1:3000
-```
+## Prerequisites on the host
 
-## First-time setup
+- PHP 8.1 or newer with `pdo_mysql`, `curl`, `mbstring`, `openssl`, `iconv`
+  and `json`. Select the PHP version in cPanel **MultiPHP Manager** if needed.
+- A MySQL/MariaDB database and database user.
+- Apache with `.htaccess` support (`mod_rewrite`, `mod_headers`) and HTTPS
+  enabled for the subdomain (cPanel AutoSSL).
 
-The scripts default to an SSH host named `learndutch` and an app account named
-`learndutch`. Override them with environment variables:
+## 1. Create the database
 
-```bash
-HOST=learndutch.mera.intra APP_USER=learndutch APP_DOMAIN=learndutch.mera.intra ./deploy.sh
-```
+In cPanel **MySQL Databases**:
 
-`HOST` must be reachable over SSH; it can be a hostname or an alias from
-`~/.ssh/config`. `APP_DOMAIN` is the hostname Caddy serves. It is rendered into
-the Caddyfile by `setup-server.sh`, because the Caddy service does not inherit
-this shell's environment.
+1. Create a database, for example `edisonm_learndutch`.
+2. Create a user with a strong password, for example
+   `edisonm_learndutch`.
+3. Add the user to the database with **ALL PRIVILEGES**.
 
-For a private network, Caddy's internal CA is used. The root certificate is
-served at `https://<app-domain>/caddy-root.crt` so devices can install it. For
-a public deployment, replace `tls internal` in the Caddyfile with your normal
-certificate setup and remove the `/caddy-root.crt` handlers.
+Write down the full database name and user name (cPanel prefixes them).
 
-```bash
-./deploy/setup-server.sh   # packages, linger, Caddyfile, Caddy service
-./deploy.sh                # sync, build, enable + start the user service
-```
+## 2. Build the upload archive locally
 
-`deploy.sh` also calls `setup-server.sh`, so a single `./deploy.sh` is enough.
-Re-run `setup-server.sh` on its own when only the Caddy config changed:
+From the repository root:
 
 ```bash
-HOST=learndutch.mera.intra APP_DOMAIN=learndutch.mera.intra ./deploy/setup-server.sh
+npm ci
+npm run package
 ```
 
-## Redeploying after code changes
+This runs the static build and writes:
 
-```bash
-./deploy.sh
+```
+dist/learndutch-docroot.zip
 ```
 
-To skip the apt/Caddy provisioning step:
+The archive contains the contents of `out/` — `index.html`, `_next/`,
+`api/`, `sw.js`, `.htaccess`, icons and the other static files — ready to be
+extracted directly into the subdomain document root. It does **not** contain
+any configuration file or secrets.
 
-```bash
-SKIP_PROVISION=1 ./deploy.sh
+## 3. Upload and extract in File Manager
+
+1. In cPanel open **Domains** (or **Subdomains**) and find the document root
+   for `dutch.edisonm.com`, for example
+   `/home/<cpanel-user>/public_html/dutch.edisonm.com` or
+   `/home/<cpanel-user>/dutch.edisonm.com`.
+2. Open **File Manager** and navigate into that document root.
+3. If the subdomain is new, the directory should be empty. Remove only files
+   inside this subdomain docroot if you are replacing an older LearnDutch
+   deploy; never delete or modify `edisonm.com/site/`.
+4. Enable **Settings → Show Hidden Files (dotfiles)** so `.htaccess` is
+   visible.
+5. Upload `dist/learndutch-docroot.zip` into the document root.
+6. Right-click it and choose **Extract**. Confirm that the files land directly
+   in the docroot: `index.html`, `.htaccess`, `api/index.php`, `api/lib/...`,
+   `sw.js`, `_next/` and so on. If File Manager extracted into an extra
+   subfolder, move those contents up one level.
+7. Delete the uploaded zip from the docroot.
+
+The root `.htaccess` forces HTTPS, sends `/api/*` requests to `api/index.php`,
+sets security/cache headers and serves `404.html`. Inside `api/`, a second
+`.htaccess` allows only `index.php` and `install.php` and denies `lib/`,
+`config.php`, `schema.sql`, `content.json`, `tests/` and other internal files.
+
+## 4. Create the server configuration
+
+The API looks for `learndutch-config.php` in this order, taking the first file
+that exists:
+
+1. `LEARNDUTCH_CONFIG` environment variable (if the host sets it)
+2. `/home/<cpanel-user>/learndutch-config.php` (cPanel home directory; no web access)
+3. One directory above the subdomain document root (if that directory is
+   `/home/<cpanel-user>/public_html`, the loader also checks `/home/<cpanel-user>/learndutch-config.php`)
+4. `<docroot>/api/config.php` (fallback; denied from the web by `api/.htaccess`)
+
+In File Manager, the safest place is the cPanel home directory next to
+`public_html`. Create a new file named `learndutch-config.php` there, with
+content based on `api/config.example.php` from the repository:
+
+```php
+<?php
+declare(strict_types=1);
+
+return [
+    'db' => [
+        'host' => 'localhost',
+        'port' => 3306,
+        'socket' => '',
+        'name' => 'edisonm_learndutch',
+        'user' => 'edisonm_learndutch',
+        'pass' => 'YOUR_DATABASE_PASSWORD',
+    ],
+    'auth' => [
+        // openssl rand -base64 32
+        'secret' => 'YOUR_RANDOM_AUTH_SECRET',
+        'cookie_secure' => null,
+    ],
+    'ai' => [
+        // off | server | byok | both
+        'mode' => 'byok',
+        'key' => '',
+        'base_url' => 'https://api.openai.com/v1',
+        'model' => '',
+        'reasoning_effort' => '',
+        'daily_limit' => 100,
+        'timeout_seconds' => 120,
+        'allow_private_base_url' => false,
+    ],
+    'setup' => [
+        // openssl rand -base64 24
+        'token' => 'YOUR_RANDOM_SETUP_TOKEN',
+    ],
+];
 ```
 
-The working tree is synced with `rsync --delete` (excluding `.git`,
-`node_modules`, `.next`, `*.tsbuildinfo`, `next-env.d.ts`, `.data` and
-`.env.local-*`). `.env.local` is copied from the local repo and given mode
-`600` on the server.
+Notes:
 
-## Progress sync
+- Use the **full** cPanel database and user names.
+- Generate `auth.secret` with `openssl rand -base64 32` and
+  `setup.token` with `openssl rand -base64 24` (locally if you prefer).
+- `ai.mode`:
+  - `off` — AI disabled, everything else works.
+  - `server` — use `ai.key` for all users, with `ai.daily_limit` per user/day.
+  - `byok` — users enter their own key in Settings (stored only in their
+    browser); `ai.key` is ignored.
+  - `both` — user browser key wins when present, otherwise `ai.key` is used
+    with the daily limit.
+- Set `ai.key`, `ai.model` and `ai.base_url` for company/server-key deployments.
+  Never put the server key in the static files or repository.
+- Keep the config file permissions restrictive (`0600` if File Manager allows
+  it). Since it returns a PHP array it prints nothing if requested over HTTP,
+  but it should still live outside web roots.
 
-Progress is kept in IndexedDB in the browser and mirrored to the server as a
-JSON snapshot, so logging in from another device restores the same data.
+## 5. Run the one-time installer
 
-- The snapshot lives in `.data/state-<id>.json` inside the app directory, one
-  file per account (keyed by the account's internal id, not its username, so
-  renames and unicode usernames cannot collide). The directory is created on
-  first write.
-- Override the location with `DATA_DIR` (an absolute path outside the synced
-  tree is a good idea if you ever remove the rsync exclusion).
-- `deploy.sh` excludes `.data` from `rsync --delete`, so deploys never wipe it.
-  Back that directory up along with the app.
-- The client merges per row (cards by `lastReviewed`, progress by
-  `completedAt`, activity by count, generated content and history by id) and
-  retries on conflicts. It syncs after each activity, on window focus, and via
-  the button on `/backup`.
-- Custom lists are part of the same snapshot, so they follow the account
-  across devices.
-- Each account gets its own IndexedDB (`learndutch-<id>`) and its own
-  namespaced `localStorage` keys, so two people sharing a device never see or
-  sync each other's progress. The legacy `learndutch` database from before
-  accounts existed can be imported explicitly from `/backup`.
+Open in a browser:
 
-## Installable app (PWA)
-
-The app ships a web app manifest and a Serwist service worker, so it can be
-installed to a phone or desktop home screen and opened without a browser UI.
-
-- `npm run build` runs `next build` and then `serwist build`. The generated
-  worker is `public/sw.js`; it is gitignored and rebuilt on every deploy.
-- The worker precaches every prerendered route except `/login`, plus the
-  `/offline` fallback. `/api/*` is always network-only, so progress sync and AI
-  generation are never served from a stale cache.
-- `src/proxy.ts` leaves `/sw.js`, `/manifest.webmanifest`, `/icons/*`,
-  `/apple-icon.png` and `/offline` public; without those exceptions the auth
-  proxy would redirect the PWA assets to `/login`.
-- Install from Chrome/Edge via the install icon, or on iOS via Share → Add to
-  Home Screen. The TLS certificate must be trusted first, otherwise the origin
-  is not a secure context and the service worker cannot register.
-- Offline, the app shell and IndexedDB progress still work. AI generation,
-  chat replies, speech recognition and server sync need the server to be
-  reachable.
-
-## Authentication
-
-The app has its own login form, so password managers can autofill it. The
-session is a signed, HttpOnly cookie valid for 7 days.
-
-Set these in the local `.env.local`:
-
-```bash
-AUTH_MODE=local
-AUTH_SECRET=$(openssl rand -base64 32)
-AUTH_USER=admin
-AUTH_PASSWORD_HASH=$(node deploy/hash-password.mjs '<password>')
+```
+https://dutch.edisonm.com/api/install.php
 ```
 
-- On a fresh install the first start seeds an admin account from `AUTH_USER`
-  and `AUTH_PASSWORD_HASH` into `$DATA_DIR/users.json`. After that, manage
-  accounts with the CLI and the env pair is only a break-glass login.
-- `AUTH_PASSWORD_HASH` uses `scrypt:...` with colon separators, so Next's
-  dotenv loader does not expand `$` characters.
-- `AUTH_MODE=ldap` is reserved for an Active Directory integration and is not
-  implemented. It fails closed rather than falling back to local passwords.
-- Changing `AUTH_SECRET` invalidates all sessions. Disabling a user, changing a
-  password, or `users.mjs revoke` bumps that user's session version and logs
-  them out on their next request; other users are unaffected.
-- Login attempts are limited to 5 failures per 15 minutes per IP **and** per
-  account.
+The page reports whether the database connection and configuration are ready.
+Enter the setup token from `config`, choose an admin username, display name
+and a password of at least 8 characters, then submit. The installer creates
+the tables from `api/schema.sql` and the first admin account.
 
-### Managing accounts
+The installer refuses to run again once any user exists. After the first
+admin is created:
 
-```bash
-node deploy/users.mjs list
-node deploy/users.mjs add maria --name "Maria Jose" --password 'a-strong-one'
-node deploy/users.mjs reset-password maria --password 'new-one'
-node deploy/users.mjs disable maria
-node deploy/users.mjs enable maria
-node deploy/users.mjs role maria admin
-node deploy/users.mjs revoke maria
-node deploy/users.mjs delete-data maria
-```
+1. Delete `api/install.php` in File Manager (recommended), or at least clear
+   `setup.token` in the config file.
+2. Keep `api/.htaccess` in place.
 
-Run the CLI with the same `DATA_DIR` the app uses.
+## 6. Sign in and verify
+
+1. Open `https://dutch.edisonm.com/login` and sign in as the admin.
+2. Open **Settings** to manage users and AI settings.
+3. Verify `/api/me` returns your account and AI capability JSON (with no key):
+   `https://dutch.edisonm.com/api/me` should return `401` when signed out.
+4. For a `byok` deployment, enter a personal API key in **Settings → AI** and
+   use "Test connection".
+5. Confirm `https://edisonm.com/site/` is unchanged.
+
+## Updating a deployment
+
+1. Run `npm run package` locally again.
+2. In File Manager, delete the old static files in the subdomain docroot, or
+   upload the new files over the existing ones. Keep `api/config.php` only if
+   you used that fallback config location; if config is in the home directory
+   it is untouched. Never delete `learndutch-config.php`.
+3. Upload and extract the new `dist/learndutch-docroot.zip` in the docroot.
+4. Remove `api/install.php` again if the fresh archive restored it (the
+   installer still refuses to run once users exist, but deleting it removes
+   the endpoint).
+5. Keep the database as-is; schema changes, if any, are applied by the
+   installer on a fresh setup only.
+6. Reload the site. The service worker is served with `Cache-Control:
+   no-cache`, and HTML is no-cache, so the new version is picked up promptly.
+
+## Troubleshooting
+
+- **500 on every PHP request**: check the PHP version and extensions in cPanel
+  and the error log. Likely missing `pdo_mysql`/`curl`/`mbstring`, an invalid
+  config file, or wrong database credentials.
+- **`/api/me` returns the static 404 or HTML**: `.htaccess` was not uploaded
+  or `mod_rewrite` is unavailable. Ensure **Show Hidden Files** was enabled and
+  `.htaccess` is in the docroot.
+- **`api/config.php` shows 403**: expected; direct access to config files is
+  denied. Move the config to the home directory or update it through the
+  allowed `learndutch-config.php` location.
+- **Login works but cookies do not persist**: ensure HTTPS is active and that
+  `auth.cookie_secure` is not incorrectly set to `true` on plain HTTP.
+- **AI returns `503`**: `ai.mode` is `off`, or `server`/`both` mode has no
+  `ai.key`/`ai.model`. **400 "API key required"** in `byok`/`both` means no
+  browser key was saved.
+- **Database "access denied"**: use cPanel's full prefixed user/database names
+  and confirm the user is added to the database with privileges.
+
+## Removing the old Node deployment files
+
+The previous deployment used `deploy.sh`, `deploy/` systemd/Caddy files,
+`deploy/users.mjs`, `.data/` and a Node server. Those are no longer used and
+have been removed from the repository. If you have a server copy, stop and
+disable the old service there before switching DNS; do not copy `.data/` to
+the new host.

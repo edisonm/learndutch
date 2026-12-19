@@ -13,6 +13,7 @@ import { hasDutchVoice, speakDutch, stopSpeaking } from "@/lib/speech";
 import { listenDutch, recognitionSupported, stopListening } from "@/lib/recognition";
 import { compareDictation, type DictationResult } from "@/lib/listening";
 import { readScoped, writeScoped } from "@/lib/current-user";
+import { isLoginPath } from "@/lib/paths";
 
 const MAX_SELECTION = 280;
 const noopSubscribe = () => () => {};
@@ -274,7 +275,7 @@ export function PronunciationTool() {
     }
   }
 
-  if (pathname === "/login") return null;
+  if (isLoginPath(pathname)) return null;
 
   const matched = result?.words.filter((w) => w.ok).length ?? 0;
 
