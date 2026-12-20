@@ -8,6 +8,39 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 
+$method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+$path = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?? '/');
+
+$auth = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+if ($auth === '' && function_exists('getallheaders')) {
+    foreach (getallheaders() as $name => $value) {
+        if (strcasecmp((string) $name, 'Authorization') === 0) {
+            $auth = (string) $value;
+            break;
+        }
+    }
+}
+
+if ($method === 'GET' && str_ends_with(rtrim($path, '/'), '/models')) {
+    if ($auth !== 'Bearer mock-models-key') {
+        http_response_code(401);
+        echo json_encode(['error' => 'bad models key']);
+        return;
+    }
+    echo json_encode([
+        'object' => 'list',
+        'data' => [
+            ['id' => 'Mock-Model'],
+            ['id' => 'mock-a'],
+            ['id' => 'mock-a'],
+            ['id' => ''],
+            ['id' => 123],
+            ['id' => 'mock-b'],
+        ],
+    ]);
+    return;
+}
+
 $raw = file_get_contents('php://input');
 $body = is_string($raw) ? json_decode($raw, true) : null;
 if (!is_array($body)) {
@@ -29,16 +62,6 @@ foreach ($messages as $message) {
     }
     if (($message['role'] ?? '') === 'user') {
         $lastUser = (string) ($message['content'] ?? '');
-    }
-}
-
-$auth = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
-if ($auth === '' && function_exists('getallheaders')) {
-    foreach (getallheaders() as $name => $value) {
-        if (strcasecmp((string) $name, 'Authorization') === 0) {
-            $auth = (string) $value;
-            break;
-        }
     }
 }
 

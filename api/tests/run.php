@@ -1642,6 +1642,185 @@ t_test('assigned AI prepare/complete routes require auth, validate and count quo
     }
 });
 
+t_test('admin AI server model listing and connection test', function (): void {
+    // Pure parser/response helpers.
+    t_same(
+        ['mock-a', 'mock-b', 'Mock-Model'],
+        admin_ai_parse_models(json_encode_throw(['data' => [
+            ['id' => 'Mock-Model'],
+            ['id' => 'mock-a'],
+            ['id' => 'mock-a'],
+            ['id' => ''],
+            ['id' => 123],
+            ['id' => "bad\nid"],
+            ['id' => 'mock-b'],
+        ]])),
+        'models are filtered, deduplicated and sorted'
+    );
+    t_same([], admin_ai_parse_models('{"data":[]}'));
+    t_expect_http(fn () => admin_ai_parse_models('not json'), 502, 'aiInvalidResponse');
+    t_expect_http(fn () => admin_ai_parse_models('{"data":"nope"}'), 502, 'aiInvalidResponse');
+    t_expect_http(fn () => admin_ai_parse_models('[]'), 502, 'aiInvalidResponse');
+    $many = [];
+    for ($i = 0; $i < ADMIN_AI_MAX_MODELS + 10; $i++) {
+        $many[] = ['id' => sprintf('model-%04d', $i)];
+    }
+    t_same(ADMIN_AI_MAX_MODELS, count(admin_ai_parse_models(json_encode_throw(['data' => $many]))));
+    admin_ai_assert_test_reply('{"choices":[{"message":{"content":"OK"}}]}');
+    t_expect_http(
+        fn () => admin_ai_assert_test_reply('{"choices":[{"message":{"content":"   "}}]}'),
+        502,
+        'aiInvalidResponse'
+    );
+    t_expect_http(fn () => admin_ai_assert_test_reply('{"choices":[]}'), 502, 'aiInvalidResponse');
+    t_expect_http(fn () => admin_ai_assert_test_reply('nope'), 502, 'aiInvalidResponse');
+    t_expect_http(fn () => admin_ai_assert_success(401), 400, 'aiAuthFailed');
+    t_expect_http(fn () => admin_ai_assert_success(403), 400, 'aiAuthFailed');
+    t_expect_http(fn () => admin_ai_assert_success(500), 502, 'aiProviderError');
+    admin_ai_assert_success(200);
+
+    // Low-level request helper against the local mock (HTTP only for tests).
+    global $t_mock_url;
+    $modelsRes = admin_ai_http_json('GET', $t_mock_url . '/models', 'mock-models-key', null, null, true);
+    t_same(200, $modelsRes['status']);
+    t_same(
+        ['mock-a', 'mock-b', 'Mock-Model'],
+        admin_ai_parse_models($modelsRes['body'])
+    );
+    $unauthorized = admin_ai_http_json('GET', $t_mock_url . '/models', 'wrong-key', null, null, true);
+    t_same(401, $unauthorized['status']);
+    t_expect_http(fn () => admin_ai_assert_success($unauthorized['status']), 400, 'aiAuthFailed');
+    $testRes = admin_ai_http_json(
+        'POST',
+        $t_mock_url . '/chat/completions',
+        'any-key',
+        [
+            'model' => 'mock-model',
+            'messages' => [['role' => 'user', 'content' => 'Reply with OK.']],
+            'max_tokens' => 16,
+            'temperature' => 0.0,
+        ],
+        null,
+        true
+    );
+    t_same(200, $testRes['status']);
+    admin_ai_assert_test_reply($testRes['body']);
+    t_expect_http(
+        fn () => admin_ai_http_json('GET', 'http://127.0.0.1:1/v1/models', 'key', null, null, true),
+        502,
+        'aiUnreachable'
+    );
+
+    // HTTP endpoints: admin-only, URL/key validation and stored-key handling.
+    t_wipe();
+    $admin = t_create_admin('admin');
+    $member = create_user([
+        'username' => 'member',
+        'displayName' => 'Member',
+        'password' => T_TEST_PASSWORD,
+    ]);
+    $server = t_start_server(dirname(__DIR__) . '/dev-router.php');
+    try {
+        $base = 'http://127.0.0.1:' . $server[2];
+        $loginAdmin = t_http($base, 'POST', '/api/login', [
+            'username' => 'admin',
+            'password' => T_TEST_PASSWORD,
+        ]);
+        t_same(200, $loginAdmin['status']);
+        $adminCookie = $loginAdmin['cookie'];
+        $loginMember = t_http($base, 'POST', '/api/login', [
+            'username' => 'member',
+            'password' => T_TEST_PASSWORD,
+        ]);
+        t_same(200, $loginMember['status']);
+        $memberCookie = $loginMember['cookie'];
+
+        foreach (['/api/users/ai-models', '/api/users/ai-test'] as $path) {
+            t_same(405, t_http($base, 'GET', $path, null, $adminCookie)['status']);
+            t_same(401, t_http($base, 'POST', $path, [])['status']);
+            t_same(403, t_http($base, 'POST', $path, [], $memberCookie)['status']);
+        }
+
+        $res = t_http($base, 'POST', '/api/users/ai-models', [], $adminCookie);
+        t_same(400, $res['status']);
+        t_same(['error' => 'aiBaseUrlRequired'], $res['json']);
+        $res = t_http($base, 'POST', '/api/users/ai-models', ['aiBaseUrl' => 'http://api.openai.com/v1'], $adminCookie);
+        t_same(['error' => 'invalidAiBaseUrl'], $res['json']);
+        $res = t_http($base, 'POST', '/api/users/ai-models', [
+            'aiBaseUrl' => 'https://api.openai.com/v1',
+        ], $adminCookie);
+        t_same(['error' => 'aiKeyRequired'], $res['json']);
+        $res = t_http($base, 'POST', '/api/users/ai-models', [
+            'aiBaseUrl' => 'https://api.openai.com/v1',
+            'aiApiKey' => 'bad key',
+        ], $adminCookie);
+        t_same(['error' => 'invalidAiKey'], $res['json']);
+        $res = t_http($base, 'POST', '/api/users/ai-models', [
+            'aiBaseUrl' => 'https://api.openai.com/v1',
+            'userId' => 'missing-user',
+        ], $adminCookie);
+        t_same(404, $res['status']);
+        t_same(['error' => 'unknownUser'], $res['json']);
+
+        $res = t_http($base, 'POST', '/api/users/ai-test', [
+            'aiBaseUrl' => 'https://api.openai.com/v1',
+            'aiApiKey' => 'sk-test',
+        ], $adminCookie);
+        t_same(['error' => 'aiModelRequired'], $res['json']);
+        $res = t_http($base, 'POST', '/api/users/ai-test', [
+            'aiBaseUrl' => 'https://api.openai.com/v1',
+            'aiApiKey' => 'sk-test',
+            'aiModel' => "bad\nmodel",
+        ], $adminCookie);
+        t_same(['error' => 'invalidAiModel'], $res['json']);
+
+        // A stored key is only reused for the exact saved URL.
+        update_user_ai_credentials(
+            $admin['id'],
+            true,
+            'https://127.0.0.1:1/v1',
+            true,
+            'stored-admin-key',
+            true,
+            'stored-model'
+        );
+        $res = t_http($base, 'POST', '/api/users/ai-models', [
+            'aiBaseUrl' => 'https://api.example/v1',
+            'userId' => $admin['id'],
+        ], $adminCookie);
+        t_same(['error' => 'aiKeyRequired'], $res['json']);
+        $res = t_http($base, 'POST', '/api/users/ai-test', [
+            'aiBaseUrl' => 'https://api.example/v1',
+            'aiModel' => 'stored-model',
+            'userId' => $admin['id'],
+        ], $adminCookie);
+        t_same(['error' => 'aiKeyRequired'], $res['json']);
+
+        // Matching saved URL uses the stored key and attempts the request.
+        $res = t_http($base, 'POST', '/api/users/ai-models', [
+            'aiBaseUrl' => 'https://127.0.0.1:1/v1/',
+            'userId' => $admin['id'],
+        ], $adminCookie);
+        t_same(502, $res['status']);
+        t_same(['error' => 'aiUnreachable'], $res['json']);
+        t_false(str_contains($res['body'], 'stored-admin-key'));
+        $res = t_http($base, 'POST', '/api/users/ai-test', [
+            'aiBaseUrl' => 'https://127.0.0.1:1/v1',
+            'aiModel' => 'stored-model',
+            'userId' => $admin['id'],
+        ], $adminCookie);
+        t_same(502, $res['status']);
+        t_same(['error' => 'aiUnreachable'], $res['json']);
+        t_false(str_contains($res['body'], 'stored-admin-key'));
+        $stmt = db()->prepare('SELECT COUNT(*) FROM ai_usage WHERE user_id = ?');
+        $stmt->execute([$admin['id']]);
+        t_same('0', (string) $stmt->fetchColumn(), 'admin AI requests do not consume quota');
+        t_same($member['id'], find_user_by_id($member['id'])['id']);
+    } finally {
+        t_stop_server($server);
+    }
+});
+
 /* ── Runner ────────────────────────────────────────────────────────────── */
 
 try {

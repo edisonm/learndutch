@@ -160,6 +160,12 @@ server, key and model; changes take effect on the next AI action. Assigned
 server URLs must use HTTPS and may point at private intranet hosts; configure
 each server to allow CORS from the site origin.
 
+In **Settings → Users**, admins can load the model list from a configured AI
+server (`GET <baseUrl>/models`) and run a **Test connection** check (a tiny
+`chat/completions` request) for both new and existing users before saving.
+Those admin-only calls run server-side, do not consume the daily AI quota, use
+a stored key only when the URL is unchanged, and never return or log the key.
+
 Configuration keys in `learndutch-config.php`:
 
 | Key | Purpose |

@@ -140,14 +140,18 @@ Notes:
 - To use assigned AI servers, keep `ai.mode` as `byok` or `both` and `ai.key`
   empty if all AI should use assigned servers. In **Settings → Users**, create
   or edit accounts and set the **AI server URL** (an HTTPS OpenAI-compatible
-  endpoint including `/v1`, for example `https://litellm.example/v1` or
+  endpoint including `/v1`, for example `https://api.openai.com/v1` or
   `https://litellm/v1` on a company intranet), the **AI API key** (for example
-  a LiteLLM virtual key) and the **AI model**. Each user can point at a
-  different server/intranet. The AI server must allow CORS from the site origin
+  a LiteLLM virtual key) and the **AI model**. Use **Load models** to fetch
+  model suggestions from the server (`/models`) and **Test connection** to run
+  a minimal request before saving. Each user can point at a different
+  server/intranet. The AI server must allow CORS from the site origin
   and use a certificate trusted by employee browsers. The public API returns
   the assigned key only to that signed-in user's browser during an AI request,
   so enforce model, budget, RPM/TPM and revocation limits in the AI gateway;
-  `ai.daily_limit` is advisory for assigned-server calls.
+  `ai.daily_limit` is advisory for assigned-server calls. Admin model-list and
+  connection-test calls run server-side, require an admin session, do not
+  consume quota and never return or log the key.
 - Keep the config file permissions restrictive (`0600` if File Manager allows
   it). Since it returns a PHP array it prints nothing if requested over HTTP,
   but it should still live outside web roots.

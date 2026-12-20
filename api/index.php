@@ -71,6 +71,12 @@ try {
         }
         throw new HttpError('Method Not Allowed', 405);
     }
+    if ($path === '/users/ai-models' || $path === '/users/ai-test') {
+        if ($method !== 'POST') {
+            throw new HttpError('Method Not Allowed', 405);
+        }
+        send_json($path === '/users/ai-models' ? handle_admin_ai_models() : handle_admin_ai_test());
+    }
     if (preg_match('#^/users/([^/]+)$#', $path, $matches) === 1) {
         $id = rawurldecode($matches[1]);
         if ($id === '') {

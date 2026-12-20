@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useI18n } from "@/i18n/provider";
 import type { MessageKey } from "@/i18n/messages";
 
@@ -30,6 +30,10 @@ const KNOWN_ERRORS = new Set([
   "aiKeyRequired",
   "aiBaseUrlRequired",
   "aiModelRequired",
+  "aiAuthFailed",
+  "aiUnreachable",
+  "aiProviderError",
+  "aiInvalidResponse",
 ]);
 
 class AdminApiError extends Error {
@@ -59,6 +63,189 @@ async function adminApi<T>(path: string, init?: RequestInit): Promise<T> {
   return data;
 }
 
+function useAdminAiTools({
+  baseUrl,
+  apiKey,
+  model,
+  userId,
+  storedBaseUrl,
+  storedKeySet,
+}: {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  userId?: string;
+  storedBaseUrl?: string | null;
+  storedKeySet?: boolean;
+}) {
+  const { t } = useI18n();
+  const [models, setModels] = useState<string[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsLoaded, setModelsLoaded] = useState(false);
+  const [modelsError, setModelsError] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [testState, setTestState] = useState<{ ok: boolean; message: string } | null>(null);
+  const requestSeq = useRef(0);
+
+  const describeError = useCallback(
+    (e: unknown) => {
+      if (e instanceof AdminApiError && KNOWN_ERRORS.has(e.code)) {
+        return t(`admin.${e.code}` as MessageKey);
+      }
+      return t("admin.aiRequestFailed");
+    },
+    [t],
+  );
+
+  const canUseStoredKey = Boolean(
+    userId && storedKeySet && storedBaseUrl && baseUrl.trim() === storedBaseUrl.trim(),
+  );
+
+  const loadModels = useCallback(async () => {
+    const url = baseUrl.trim();
+    const key = apiKey.trim();
+    const seq = ++requestSeq.current;
+    setModelsError(null);
+    if (url === "") {
+      setModels([]);
+      setModelsLoaded(false);
+      setModelsError(t("admin.aiBaseUrlRequired"));
+      return;
+    }
+    if (key === "" && !canUseStoredKey) {
+      setModels([]);
+      setModelsLoaded(false);
+      setModelsError(t("admin.aiKeyRequired"));
+      return;
+    }
+    setModelsLoading(true);
+    try {
+      const data = await adminApi<{ models: string[] }>("/api/users/ai-models", {
+        method: "POST",
+        body: JSON.stringify({
+          aiBaseUrl: url,
+          ...(key !== "" ? { aiApiKey: key } : {}),
+          ...(userId ? { userId } : {}),
+        }),
+      });
+      if (seq !== requestSeq.current) return;
+      setModels(Array.isArray(data.models) ? data.models : []);
+      setModelsLoaded(true);
+    } catch (e) {
+      if (seq !== requestSeq.current) return;
+      setModels([]);
+      setModelsLoaded(false);
+      setModelsError(describeError(e));
+    } finally {
+      if (seq === requestSeq.current) setModelsLoading(false);
+    }
+  }, [apiKey, baseUrl, canUseStoredKey, describeError, t, userId]);
+
+  const resetModels = useCallback(() => {
+    requestSeq.current += 1;
+    setModels([]);
+    setModelsLoaded(false);
+    setModelsError(null);
+    setModelsLoading(false);
+  }, []);
+
+  const resetTest = useCallback(() => {
+    setTestState(null);
+  }, []);
+
+  useEffect(() => {
+    if (baseUrl.trim() === "" || apiKey.trim() === "") return;
+    const timer = window.setTimeout(() => {
+      void loadModels();
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [baseUrl, apiKey, loadModels]);
+
+  const testConnection = useCallback(async () => {
+    const url = baseUrl.trim();
+    const key = apiKey.trim();
+    const selectedModel = model.trim();
+    setTestState(null);
+    if (url === "") {
+      setTestState({ ok: false, message: t("admin.aiBaseUrlRequired") });
+      return;
+    }
+    if (key === "" && !canUseStoredKey) {
+      setTestState({ ok: false, message: t("admin.aiKeyRequired") });
+      return;
+    }
+    if (selectedModel === "") {
+      setTestState({ ok: false, message: t("admin.aiModelRequired") });
+      return;
+    }
+    setTesting(true);
+    try {
+      await adminApi<{ ok: boolean }>("/api/users/ai-test", {
+        method: "POST",
+        body: JSON.stringify({
+          aiBaseUrl: url,
+          ...(key !== "" ? { aiApiKey: key } : {}),
+          aiModel: selectedModel,
+          ...(userId ? { userId } : {}),
+        }),
+      });
+      setTestState({ ok: true, message: t("admin.aiTestOk") });
+    } catch (e) {
+      setTestState({ ok: false, message: describeError(e) });
+    } finally {
+      setTesting(false);
+    }
+  }, [apiKey, baseUrl, canUseStoredKey, describeError, model, t, userId]);
+
+  return {
+    models,
+    modelsLoading,
+    modelsLoaded,
+    modelsError,
+    loadModels,
+    resetModels,
+    resetTest,
+    testing,
+    testState,
+    testConnection,
+  };
+}
+
+function AiModelsControls({
+  tools,
+  busy,
+}: {
+  tools: ReturnType<typeof useAdminAiTools>;
+  busy: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <>
+      <div className="row-gap">
+        <button
+          type="button"
+          className="btn btn-compact"
+          disabled={busy || tools.modelsLoading}
+          onClick={() => void tools.loadModels()}
+        >
+          {tools.modelsLoading ? t("admin.aiModelsLoading") : t("admin.aiLoadModels")}
+        </button>
+        {tools.modelsLoaded && tools.models.length > 0 ? (
+          <span className="hint">{t("admin.aiModelsLoaded", { count: tools.models.length })}</span>
+        ) : null}
+        {tools.modelsLoaded && tools.models.length === 0 ? (
+          <span className="hint">{t("admin.aiNoModels")}</span>
+        ) : null}
+      </div>
+      {tools.modelsError ? (
+        <p role="alert" className="alert">
+          {tools.modelsError}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 function AdminUserAiEditor({
   user,
   busy,
@@ -73,6 +260,32 @@ function AdminUserAiEditor({
   const [baseUrl, setBaseUrl] = useState(user.aiBaseUrl ?? "");
   const [model, setModel] = useState(user.aiModel ?? "");
   const [localError, setLocalError] = useState<string | null>(null);
+  const modelListId = useId();
+  const tools = useAdminAiTools({
+    baseUrl,
+    apiKey: key,
+    model,
+    userId: user.id,
+    storedBaseUrl: user.aiBaseUrl,
+    storedKeySet: Boolean(user.aiKeySet),
+  });
+
+  function changeBaseUrl(value: string) {
+    setBaseUrl(value);
+    tools.resetModels();
+    tools.resetTest();
+  }
+
+  function changeKey(value: string) {
+    setKey(value);
+    tools.resetModels();
+    tools.resetTest();
+  }
+
+  function changeModel(value: string) {
+    setModel(value);
+    tools.resetTest();
+  }
 
   async function saveAi() {
     const keyValue = key.trim();
@@ -95,7 +308,11 @@ function AdminUserAiEditor({
     const body: Record<string, unknown> = { aiBaseUrl: baseUrlValue, aiModel: modelValue };
     if (keyValue !== "") body.aiApiKey = keyValue;
     const ok = await onUpdate(user.id, body);
-    if (ok) setKey("");
+    if (ok) {
+      setKey("");
+      tools.resetModels();
+      tools.resetTest();
+    }
   }
 
   async function clearAi() {
@@ -106,6 +323,8 @@ function AdminUserAiEditor({
       setKey("");
       setBaseUrl("");
       setModel("");
+      tools.resetModels();
+      tools.resetTest();
     }
   }
 
@@ -127,7 +346,7 @@ function AdminUserAiEditor({
             placeholder={t("admin.aiBaseUrlPlaceholder")}
             value={baseUrl}
             disabled={busy}
-            onChange={(e) => setBaseUrl(e.target.value)}
+            onChange={(e) => changeBaseUrl(e.target.value)}
           />
         </label>
         <label className="stack stack-2">
@@ -140,7 +359,7 @@ function AdminUserAiEditor({
             placeholder={t("admin.aiKeyPlaceholder")}
             value={key}
             disabled={busy}
-            onChange={(e) => setKey(e.target.value)}
+            onChange={(e) => changeKey(e.target.value)}
           />
         </label>
         <label className="stack stack-2">
@@ -150,21 +369,41 @@ function AdminUserAiEditor({
             autoComplete="off"
             className="field"
             maxLength={200}
+            list={modelListId}
             placeholder={t("admin.aiModelPlaceholder")}
             value={model}
             disabled={busy}
-            onChange={(e) => setModel(e.target.value)}
+            onChange={(e) => changeModel(e.target.value)}
           />
+          <datalist id={modelListId}>
+            {tools.models.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
         </label>
       </div>
+      <AiModelsControls tools={tools} busy={busy} />
       {localError ? (
         <p role="alert" className="alert">
           {localError}
         </p>
       ) : null}
+      {tools.testState ? (
+        <p role={tools.testState.ok ? "status" : "alert"} className={tools.testState.ok ? "notice" : "alert"}>
+          {tools.testState.message}
+        </p>
+      ) : null}
       <div className="row-gap">
         <button type="button" className="btn btn-compact" disabled={busy} onClick={() => void saveAi()}>
           {t("admin.saveAiSettings")}
+        </button>
+        <button
+          type="button"
+          className="btn btn-compact"
+          disabled={busy || tools.testing}
+          onClick={() => void tools.testConnection()}
+        >
+          {tools.testing ? t("admin.aiTesting") : t("admin.aiTestConnection")}
         </button>
         {user.aiKeySet ? (
           <button type="button" className="btn btn-compact" disabled={busy} onClick={() => void clearAi()}>
@@ -190,6 +429,12 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
   const [aiKey, setAiKey] = useState("");
   const [aiBaseUrl, setAiBaseUrl] = useState("");
   const [aiModel, setAiModel] = useState("");
+  const modelListId = useId();
+  const aiTools = useAdminAiTools({
+    baseUrl: aiBaseUrl,
+    apiKey: aiKey,
+    model: aiModel,
+  });
 
   const errorMessage = useCallback(
     (e: unknown) => {
@@ -200,6 +445,23 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
     },
     [t],
   );
+
+  function changeAiBaseUrl(value: string) {
+    setAiBaseUrl(value);
+    aiTools.resetModels();
+    aiTools.resetTest();
+  }
+
+  function changeAiKey(value: string) {
+    setAiKey(value);
+    aiTools.resetModels();
+    aiTools.resetTest();
+  }
+
+  function changeAiModel(value: string) {
+    setAiModel(value);
+    aiTools.resetTest();
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -265,6 +527,8 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
       setAiKey("");
       setAiBaseUrl("");
       setAiModel("");
+      aiTools.resetModels();
+      aiTools.resetTest();
       setStatus(t("admin.created"));
     } catch (e) {
       setError(errorMessage(e));
@@ -387,7 +651,7 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
               maxLength={2048}
               placeholder={t("admin.aiBaseUrlPlaceholder")}
               value={aiBaseUrl}
-              onChange={(e) => setAiBaseUrl(e.target.value)}
+              onChange={(e) => changeAiBaseUrl(e.target.value)}
             />
             <span className="hint">{t("admin.aiBaseUrlHint")}</span>
           </label>
@@ -400,7 +664,7 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
               maxLength={1024}
               placeholder={t("admin.aiKeyPlaceholder")}
               value={aiKey}
-              onChange={(e) => setAiKey(e.target.value)}
+              onChange={(e) => changeAiKey(e.target.value)}
             />
             <span className="hint">{t("admin.aiKeyHint")}</span>
           </label>
@@ -411,16 +675,36 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
               autoComplete="off"
               className="field"
               maxLength={200}
+              list={modelListId}
               placeholder={t("admin.aiModelPlaceholder")}
               value={aiModel}
-              onChange={(e) => setAiModel(e.target.value)}
+              onChange={(e) => changeAiModel(e.target.value)}
             />
+            <datalist id={modelListId}>
+              {aiTools.models.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
             <span className="hint">{t("admin.aiModelHint")}</span>
           </label>
         </div>
-        <div>
+        <AiModelsControls tools={aiTools} busy={busy} />
+        {aiTools.testState ? (
+          <p role={aiTools.testState.ok ? "status" : "alert"} className={aiTools.testState.ok ? "notice" : "alert"}>
+            {aiTools.testState.message}
+          </p>
+        ) : null}
+        <div className="row-gap">
           <button type="submit" className="btn-primary" disabled={busy}>
             {t("admin.create")}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={busy || aiTools.testing}
+            onClick={() => void aiTools.testConnection()}
+          >
+            {aiTools.testing ? t("admin.aiTesting") : t("admin.aiTestConnection")}
           </button>
         </div>
       </form>

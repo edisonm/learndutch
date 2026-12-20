@@ -57,9 +57,11 @@ This is a self-hosted application. Relevant issues include:
   budgets, RPM/TPM limits and key revocation in the AI server/gateway, and
   restrict CORS to the site origin. Use HTTPS with a certificate trusted by
   employee browsers; each URL is configured per user with the AI server URL in
-  **Settings → Users** (for example `https://litellm/v1`). URLs use HTTPS
-  with port 443 by default; credentials, query strings and fragments are
-  rejected.
+  **Settings → Users** (for example `https://api.openai.com/v1` or
+  `https://litellm/v1`). URLs use HTTPS with port 443 by default; credentials,
+  query strings and fragments are rejected. Admin model-list and connection-test
+  calls are server-side, admin-only, bounded, never follow redirects and never
+  log or return the API key.
 - Keep `ai.allow_private_base_url` disabled unless you deliberately use a
   trusted private server-key gateway. User-supplied browser base URLs must be
   HTTPS, public IPs, no custom ports/credentials/queries, and redirects are
