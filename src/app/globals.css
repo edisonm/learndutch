@@ -539,6 +539,16 @@ button:disabled {
   opacity: 0.6;
 }
 
+.field.is-correct {
+  border-color: var(--green-border);
+  background: var(--green-bg);
+}
+
+.field.is-wrong {
+  border-color: var(--red);
+  background: var(--red-bg);
+}
+
 .word-miss {
   color: var(--red);
 }

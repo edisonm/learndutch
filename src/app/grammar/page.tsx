@@ -18,6 +18,7 @@ import { SpeakButton } from "@/components/speak-button";
 import { pickText } from "@/i18n/locales";
 import { useI18n } from "@/i18n/provider";
 import { AiGate } from "@/components/ai-gate";
+import { LessonRules, LessonTile } from "@/components/lesson-ui";
 import { useAiAccess } from "@/lib/ai-settings";
 
 export default function GrammarPage() {
@@ -74,19 +75,22 @@ export default function GrammarPage() {
           {available.map((l) => {
             const done = progress[l.id];
             return (
-              <button key={l.id} onClick={() => setLesson(l)} className="tile">
-                <div className="row-top">
-                  <div className="heading">{l.title[locale]}</div>
-                  {done && <span className="done-mark" title={t("grammar.completedLabel")}>✓</span>}
-                </div>
-                <div className="hint">
-                  {t("grammar.exercises", { count: l.exercises.length })}
-                  {" · "}
-                  {done
-                    ? t("grammar.completed", { score: done.score, total: done.total })
-                    : t("grammar.notStarted")}
-                </div>
-              </button>
+              <LessonTile
+                key={l.id}
+                title={l.title[locale]}
+                done={Boolean(done)}
+                doneLabel={t("grammar.completedLabel")}
+                hint={
+                  <>
+                    {t("grammar.exercises", { count: l.exercises.length })}
+                    {" · "}
+                    {done
+                      ? t("grammar.completed", { score: done.score, total: done.total })
+                      : t("grammar.notStarted")}
+                  </>
+                }
+                onClick={() => setLesson(l)}
+              />
             );
           })}
         </div>
@@ -147,11 +151,7 @@ function LessonView({ lesson, onExit }: { lesson: Lesson; onExit: () => void }) 
         </button>
       </div>
 
-      <ul className="card card-lg rules muted">
-        {lesson.rules[locale].map((r) => (
-          <li key={r}>{r}</li>
-        ))}
-      </ul>
+      <LessonRules items={lesson.rules[locale]} />
 
       <ol className="stack stack-4">
         {lesson.exercises.map((ex, i) => {

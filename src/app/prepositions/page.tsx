@@ -7,61 +7,33 @@ import { loadCustomList, loadCustomLists, logActivity } from "@/lib/db";
 import { useCoursePreference, useListPreference } from "@/lib/course-preference";
 import { scheduleSync } from "@/lib/sync";
 import { generatePrepositionSentences } from "@/lib/ai";
+import {
+  buildGeneratedPool,
+  buildPrepositionPool,
+  canonicalAnswer,
+  completePrompt,
+  correctAnswer,
+  createRound,
+  type PrepositionExercise,
+} from "@/lib/preposition-quiz";
 import { useI18n } from "@/i18n/provider";
 import { AiGate } from "@/components/ai-gate";
+import { LessonRules } from "@/components/lesson-ui";
+import { SpeakButton } from "@/components/speak-button";
 import { useAiAccess } from "@/lib/ai-settings";
 
 const PER_ROUND = 10;
 
-type RoundSentence = {
-  combination: string;
-  prompt: string;
-  accepted: string[];
-  /** Optional translation of the completed sentence (static sentences only; en/es only). */
-  translation?: { en: string; es: string };
-};
-
-function shuffle<T>(items: T[]): T[] {
-  const a = [...items];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-function normalize(s: string): string {
-  return s.trim().toLowerCase();
-}
-
-function completePrompt(prompt: string, answer: string): string {
-  return prompt.replace("___", () => answer);
-}
-
-function staticPool(items: PrepositionCombination[]): RoundSentence[] {
-  return items.flatMap((p) =>
-    p.sentences.map(
-      (s): RoundSentence => ({
-        combination: p.combination,
-        prompt: s.prompt,
-        accepted: s.accepted,
-        translation: s.translation,
-      }),
-    ),
-  );
-}
-
 export default function PrepositionsPage() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const access = useAiAccess();
   const [unit] = useCoursePreference();
   const [listId, setListId] = useListPreference("prepositions");
   const [lists, setLists] = useState<CustomList[]>([]);
   const [custom, setCustom] = useState<CustomList | null>(null);
-  const [round, setRound] = useState<RoundSentence[] | null>(null);
-  const [answers, setAnswers] = useState<string[]>([]);
-  const [finished, setFinished] = useState(false);
-  const [generated, setGenerated] = useState<RoundSentence[] | null>(null);
+  const [round, setRound] = useState<PrepositionExercise[] | null>(null);
+  const [roundId, setRoundId] = useState(0);
+  const [generated, setGenerated] = useState<PrepositionExercise[] | null>(null);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,27 +56,19 @@ export default function PrepositionsPage() {
 
   const items = custom ? (custom.items as PrepositionCombination[]) : prepositions;
 
-  function start(pool: RoundSentence[]) {
-    const next = shuffle(pool).slice(0, PER_ROUND);
-    setRound(next);
-    setAnswers(next.map(() => ""));
-    setFinished(false);
+  function start(pool: PrepositionExercise[]) {
+    setRound(createRound(pool, PER_ROUND));
+    setRoundId((id) => id + 1);
   }
 
   async function generate() {
-    if (!access.enabled) return;
+    if (!access.enabled || custom) return;
     setGenerating(true);
     setError(null);
     try {
       const raw = await generatePrepositionSentences(unit);
-      const pool: RoundSentence[] = raw.map((s) => {
-        const combo = prepositions.find((p) => p.combination === s.combination);
-        return {
-          combination: s.combination,
-          prompt: s.prompt,
-          accepted: combo ? combo.prepositions : [s.answer],
-        };
-      });
+      if (raw.length === 0) throw new Error(t("common.error"));
+      const pool = buildGeneratedPool(raw);
       setGenerated(pool);
       start(pool);
     } catch (e) {
@@ -114,36 +78,21 @@ export default function PrepositionsPage() {
     }
   }
 
-  async function check() {
-    setFinished(true);
-    await logActivity();
-    scheduleSync();
-  }
-
-  function update(i: number, value: string) {
-    setAnswers((prev) => {
-      const next = [...prev];
-      next[i] = value;
-      return next;
-    });
-  }
-
   if (!round) {
     return (
       <div className="stack stack-4">
-        <h1 className="title">{t("prepositions.title")}</h1>
-        <p className="muted">{t("prepositions.intro")}</p>
-
-        <label className="stack stack-2">
-          <span className="hint">{t("lists.practiceFrom")}</span>
+        <div className="row">
+          <h1 className="title">{t("nav.prepositions")}</h1>
           <select
             value={listId}
             onChange={(e) => {
               setListId(e.target.value);
-              setRound(null);
+              setCustom(null);
               setGenerated(null);
+              setError(null);
             }}
-            className="field"
+            className="field small"
+            aria-label={t("lists.practiceFrom")}
           >
             <option value="builtin">{t("lists.builtinPrepositions")}</option>
             {lists.map((list) => (
@@ -152,14 +101,24 @@ export default function PrepositionsPage() {
               </option>
             ))}
           </select>
-        </label>
+        </div>
+
+        <p className="muted">{t("prepositions.intro")}</p>
         {custom && <p className="notice muted">{t("lists.customWarning")}</p>}
 
         <div className="row-gap">
-          <button onClick={() => start(staticPool(items))} className="btn-primary" disabled={items.length === 0}>
+          <button
+            onClick={() => start(buildPrepositionPool(items))}
+            className="btn-primary"
+            disabled={items.length === 0}
+          >
             {t("prepositions.start")}
           </button>
-          <button onClick={generate} disabled={generating || !access.enabled || custom !== null} className="btn">
+          <button
+            onClick={generate}
+            disabled={generating || !access.enabled || custom !== null}
+            className="btn"
+          >
             {generating ? t("prepositions.generating") : t("prepositions.generate")}
           </button>
         </div>
@@ -170,47 +129,124 @@ export default function PrepositionsPage() {
     );
   }
 
+  return (
+    <QuizView
+      key={roundId}
+      round={round}
+      onBack={() => {
+        setRound(null);
+        setGenerated(null);
+      }}
+      onNewSet={() => start(generated ?? buildPrepositionPool(items))}
+    />
+  );
+}
+
+function QuizView({
+  round,
+  onBack,
+  onNewSet,
+}: {
+  round: PrepositionExercise[];
+  onBack: () => void;
+  onNewSet: () => void;
+}) {
+  const { locale, t } = useI18n();
+  const [answers, setAnswers] = useState<string[]>(() => round.map(() => ""));
+  const [checked, setChecked] = useState<boolean[]>(() => round.map(() => false));
+
+  function update(index: number, value: string) {
+    setAnswers((prev) => {
+      const next = [...prev];
+      next[index] = value;
+      return next;
+    });
+  }
+
+  async function check(index: number) {
+    if (checked[index] || !(answers[index] ?? "").trim()) return;
+    const nextChecked = checked.map((value, idx) => (idx === index ? true : value));
+    setChecked(nextChecked);
+    if (nextChecked.every(Boolean)) {
+      await logActivity();
+      scheduleSync();
+    }
+  }
+
+  const finished = checked.every(Boolean);
   const score = round.filter(
-    (s, i) => s.accepted.includes(normalize(answers[i] ?? "")),
+    (exercise, index) => correctAnswer(exercise, answers[index] ?? "") !== null,
   ).length;
-  const complete = round.every((_, i) => (answers[i] ?? "").trim().length > 0);
 
   return (
     <div className="stack stack-6">
-      <h1 className="title">{t("prepositions.title")}</h1>
+      <div className="row">
+        <h1 className="title">{t("prepositions.title")}</h1>
+        <button onClick={onBack} className="btn-text">
+          {t("prepositions.back")}
+        </button>
+      </div>
+
+      <LessonRules items={[t("prepositions.intro")]} />
 
       <ol className="stack stack-4">
-        {round.map((s, i) => {
-          const value = answers[i] ?? "";
-          const ok = finished && s.accepted.includes(normalize(value));
-          const cell = finished ? (ok ? "is-correct" : "is-wrong") : "";
-          const completed =
-            finished && ok
-              ? completePrompt(
-                  s.prompt,
-                  s.accepted.find((a) => a === normalize(value)) ?? value.trim(),
-                )
-              : null;
+        {round.map((exercise, index) => {
+          const value = answers[index] ?? "";
+          const isChecked = checked[index];
+          const isCorrect = isChecked && correctAnswer(exercise, value) !== null;
+          const completed = isCorrect
+            ? completePrompt(exercise.prompt, canonicalAnswer(exercise, value))
+            : null;
           return (
-            <li key={i} className="card">
-              <div className="prompt" lang="nl">
-                {completed ?? s.prompt}
-              </div>
-              <input
-                aria-label={completed ?? s.prompt}
-                value={value}
-                disabled={finished}
-                onChange={(e) => update(i, e.target.value)}
-                className={`field field-narrow ${cell}`}
-              />
-              {finished && !ok && (
-                <div className="hint-error">
-                  {t("prepositions.answerLabel")} <span lang="nl">{s.accepted.join(" / ")}</span>
+            <li key={index} className="card">
+              {completed ? (
+                <div className="prompt completed-sentence">
+                  <span lang="nl">{completed}</span> <SpeakButton text={completed} />
+                </div>
+              ) : (
+                <div className="prompt" lang="nl">
+                  {exercise.prompt}
                 </div>
               )}
-              {finished && s.translation && locale !== "nl" && (
-                <div className="muted">
-                  {t("prepositions.translation")} {s.translation[locale]}
+              <div className="row-gap space-top">
+                <input
+                  aria-label={exercise.prompt}
+                  value={value}
+                  disabled={isChecked}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  onChange={(e) => update(index, e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void check(index);
+                    }
+                  }}
+                  className={`field field-narrow ${
+                    isChecked ? (isCorrect ? "is-correct" : "is-wrong") : ""
+                  }`}
+                />
+                {!isChecked && (
+                  <button
+                    type="button"
+                    onClick={() => void check(index)}
+                    disabled={!value.trim()}
+                    className="btn"
+                  >
+                    {t("prepositions.checkAnswer")}
+                  </button>
+                )}
+              </div>
+              {isChecked && !isCorrect && (
+                <div className="hint-error">
+                  {t("prepositions.answerLabel")}{" "}
+                  <span lang="nl">{exercise.accepted.join(" / ")}</span>
+                </div>
+              )}
+              {isChecked && locale !== "nl" && exercise.translation?.[locale] && (
+                <div className="explain">
+                  {t("prepositions.translation")} {exercise.translation[locale]}
                 </div>
               )}
             </li>
@@ -218,16 +254,10 @@ export default function PrepositionsPage() {
         })}
       </ol>
 
-      {!finished && (
-        <button onClick={check} disabled={!complete} className="btn-primary">
-          {t("prepositions.check")}
-        </button>
-      )}
-
       {finished && (
         <div className="row-gap">
           <p className="heading">{t("prepositions.score", { score, total: round.length })}</p>
-          <button onClick={() => start(generated ?? staticPool(items))} className="btn">
+          <button onClick={onNewSet} className="btn">
             {t("prepositions.new")}
           </button>
         </div>
