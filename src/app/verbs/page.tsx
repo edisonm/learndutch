@@ -20,7 +20,6 @@ import {
   type VerbAnswer,
 } from "@/lib/verb-quiz";
 import { useI18n } from "@/i18n/provider";
-import { LessonRules } from "@/components/lesson-ui";
 import { SpeakButton } from "@/components/speak-button";
 
 const VERBS_PER_SET = 8;
@@ -149,151 +148,158 @@ function QuizView({
         </button>
       </div>
 
-      <LessonRules items={[t("verbs.intro")]} />
+      <div className="table-wrap">
+        <table className="data-table">
+          <thead className="muted">
+            <tr>
+              <th rowSpan={2}>{t("verbs.infinitive")}</th>
+              <th colSpan={2}>{t("verbs.imperfectum")}</th>
+              <th colSpan={2}>{t("verbs.perfectum")}</th>
+              <th rowSpan={2} className="verb-check" />
+            </tr>
+            <tr className="caption">
+              <th>{t("verbs.singular")}</th>
+              <th>{t("verbs.plural")}</th>
+              <th>{t("verbs.aux")}</th>
+              <th>{t("verbs.participle")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {round.map((verb, index) => {
+              const answer = answers[index] ?? emptyVerbAnswer;
+              const isChecked = checked[index];
+              const allCorrect = isChecked && isVerbCorrect(verb, answer);
+              const pastCorrect = isChecked && isPastCorrect(verb, answer);
+              const pastPluralCorrect = isChecked && isPastPluralCorrect(verb, answer);
+              const auxCorrect = isChecked && isAuxCorrect(verb, answer);
+              const participleCorrect = isChecked && isParticipleCorrect(verb, answer);
+              const gloss = locale === "nl" ? null : verb.gloss[locale];
+              const cell = (ok: boolean) =>
+                isChecked ? (ok ? "is-correct" : "is-wrong") : "";
 
-      <ol className="stack stack-4">
-        {round.map((verb, index) => {
-          const answer = answers[index] ?? emptyVerbAnswer;
-          const isChecked = checked[index];
-          const allCorrect = isChecked && isVerbCorrect(verb, answer);
-          const pastCorrect = isChecked && isPastCorrect(verb, answer);
-          const pastPluralCorrect = isChecked && isPastPluralCorrect(verb, answer);
-          const auxCorrect = isChecked && isAuxCorrect(verb, answer);
-          const participleCorrect = isChecked && isParticipleCorrect(verb, answer);
-          const gloss = locale === "nl" ? null : verb.gloss[locale];
-          const cell = (ok: boolean) => (isChecked ? (ok ? "is-correct" : "is-wrong") : "");
-          return (
-            <li key={`${verb.infinitive}-${index}`} className="card">
-              <div className="prompt" lang="nl">
-                {verb.infinitive}
-              </div>
-              {gloss && <div className="caption">{gloss}</div>}
-              {allCorrect && (
-                <div className="completed-sentence space-top">
-                  <span lang="nl">{verbSummary(verb)}</span>{" "}
-                  <SpeakButton text={verbSummary(verb)} />
-                </div>
-              )}
-
-              <div className="verb-fields">
-                <label className="verb-field">
-                  <span className="caption">
-                    {t("verbs.imperfectum")} · {t("verbs.singular")}
-                  </span>
-                  <input
-                    aria-label={`${verb.infinitive} ${t("verbs.imperfectum")} ${t("verbs.singular")}`}
-                    value={answer.past}
-                    disabled={isChecked}
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    onChange={(e) => update(index, { past: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        void check(index);
-                      }
-                    }}
-                    className={`field field-wide ${cell(pastCorrect)}`}
-                  />
-                  {isChecked && !pastCorrect && (
-                    <span className="hint-error" lang="nl">
-                      {verb.past.join(" / ")}
-                    </span>
-                  )}
-                </label>
-
-                <label className="verb-field">
-                  <span className="caption">
-                    {t("verbs.imperfectum")} · {t("verbs.plural")}
-                  </span>
-                  <input
-                    aria-label={`${verb.infinitive} ${t("verbs.imperfectum")} ${t("verbs.plural")}`}
-                    value={answer.pastPlural}
-                    disabled={isChecked}
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    onChange={(e) => update(index, { pastPlural: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        void check(index);
-                      }
-                    }}
-                    className={`field field-wide ${cell(pastPluralCorrect)}`}
-                  />
-                  {isChecked && !pastPluralCorrect && (
-                    <span className="hint-error" lang="nl">
-                      {verb.pastPlural.join(" / ")}
-                    </span>
-                  )}
-                </label>
-
-                <label className="verb-field">
-                  <span className="caption">
-                    {t("verbs.perfectum")} · {t("verbs.aux")}
-                  </span>
-                  <select
-                    aria-label={`${verb.infinitive} ${t("verbs.perfectum")} ${t("verbs.aux")}`}
-                    value={answer.aux}
-                    disabled={isChecked}
-                    onChange={(e) => update(index, { aux: e.target.value as VerbAnswer["aux"] })}
-                    className={`field field-wide ${cell(auxCorrect)}`}
-                  >
-                    <option value="" />
-                    <option value="heeft">heeft</option>
-                    <option value="is">is</option>
-                  </select>
-                  {isChecked && !auxCorrect && (
-                    <span className="hint-error" lang="nl">
-                      {verb.aux.map(auxWord).join(" / ")}
-                    </span>
-                  )}
-                </label>
-
-                <label className="verb-field">
-                  <span className="caption">{t("verbs.participle")}</span>
-                  <input
-                    aria-label={`${verb.infinitive} ${t("verbs.participle")}`}
-                    value={answer.participle}
-                    disabled={isChecked}
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    onChange={(e) => update(index, { participle: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        void check(index);
-                      }
-                    }}
-                    className={`field field-wide ${cell(participleCorrect)}`}
-                  />
-                  {isChecked && !participleCorrect && (
-                    <span className="hint-error" lang="nl">
-                      {verb.participle}
-                    </span>
-                  )}
-                </label>
-              </div>
-
-              {!isChecked && (
-                <div className="row-gap space-top">
-                  <button
-                    type="button"
-                    onClick={() => void check(index)}
-                    disabled={!isAnswerComplete(answer)}
-                    className="btn"
-                  >
-                    {t("verbs.checkVerb")}
-                  </button>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+              return (
+                <tr key={`${verb.infinitive}-${index}`}>
+                  <td>
+                    <div className="verb-name">
+                      <span className="heading" lang="nl">
+                        {verb.infinitive}
+                      </span>
+                      {allCorrect && <SpeakButton text={verbSummary(verb)} />}
+                    </div>
+                    {gloss && <div className="caption">{gloss}</div>}
+                  </td>
+                  <td>
+                    <input
+                      aria-label={`${verb.infinitive} ${t("verbs.imperfectum")} ${t("verbs.singular")}`}
+                      value={answer.past}
+                      disabled={isChecked}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      onChange={(e) => update(index, { past: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void check(index);
+                        }
+                      }}
+                      className={`field field-narrow ${cell(pastCorrect)}`}
+                    />
+                    {isChecked && !pastCorrect && (
+                      <div className="hint-error" lang="nl">
+                        {verb.past.join(" / ")}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    <input
+                      aria-label={`${verb.infinitive} ${t("verbs.imperfectum")} ${t("verbs.plural")}`}
+                      value={answer.pastPlural}
+                      disabled={isChecked}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      onChange={(e) => update(index, { pastPlural: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void check(index);
+                        }
+                      }}
+                      className={`field field-narrow ${cell(pastPluralCorrect)}`}
+                    />
+                    {isChecked && !pastPluralCorrect && (
+                      <div className="hint-error" lang="nl">
+                        {verb.pastPlural.join(" / ")}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    <select
+                      aria-label={`${verb.infinitive} ${t("verbs.perfectum")} ${t("verbs.aux")}`}
+                      value={answer.aux}
+                      disabled={isChecked}
+                      onChange={(e) => update(index, { aux: e.target.value as VerbAnswer["aux"] })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void check(index);
+                        }
+                      }}
+                      className={`field ${cell(auxCorrect)}`}
+                    >
+                      <option value="" />
+                      <option value="heeft">heeft</option>
+                      <option value="is">is</option>
+                    </select>
+                    {isChecked && !auxCorrect && (
+                      <div className="hint-error" lang="nl">
+                        {verb.aux.map(auxWord).join(" / ")}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    <input
+                      aria-label={`${verb.infinitive} ${t("verbs.participle")}`}
+                      value={answer.participle}
+                      disabled={isChecked}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      onChange={(e) => update(index, { participle: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void check(index);
+                        }
+                      }}
+                      className={`field field-medium ${cell(participleCorrect)}`}
+                    />
+                    {isChecked && !participleCorrect && (
+                      <div className="hint-error" lang="nl">
+                        {verb.participle}
+                      </div>
+                    )}
+                  </td>
+                  <td className="verb-check">
+                    {!isChecked && (
+                      <button
+                        type="button"
+                        onClick={() => void check(index)}
+                        disabled={!isAnswerComplete(answer)}
+                        aria-label={`${t("verbs.checkVerb")} ${verb.infinitive}`}
+                        className="btn btn-compact small"
+                      >
+                        {t("verbs.checkVerb")}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
       {finished && (
         <div className="row-gap">
