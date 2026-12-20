@@ -155,7 +155,7 @@ function QuizView({
               <th rowSpan={2}>{t("verbs.infinitive")}</th>
               <th colSpan={2}>{t("verbs.imperfectum")}</th>
               <th colSpan={2}>{t("verbs.perfectum")}</th>
-              <th rowSpan={2} className="verb-check" />
+              <th rowSpan={2} className="check-col" />
             </tr>
             <tr className="caption">
               <th>{t("verbs.singular")}</th>
@@ -281,7 +281,7 @@ function QuizView({
                       </div>
                     )}
                   </td>
-                  <td className="verb-check">
+                  <td className="check-col">
                     {!isChecked && (
                       <button
                         type="button"

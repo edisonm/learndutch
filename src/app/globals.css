@@ -285,7 +285,7 @@ button:disabled {
   gap: 0.35rem;
 }
 
-.verb-check {
+.check-col {
   width: 1%;
   white-space: nowrap;
 }

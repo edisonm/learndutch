@@ -18,7 +18,6 @@ import {
 } from "@/lib/preposition-quiz";
 import { useI18n } from "@/i18n/provider";
 import { AiGate } from "@/components/ai-gate";
-import { LessonRules } from "@/components/lesson-ui";
 import { SpeakButton } from "@/components/speak-button";
 import { useAiAccess } from "@/lib/ai-settings";
 
@@ -187,72 +186,79 @@ function QuizView({
         </button>
       </div>
 
-      <LessonRules items={[t("prepositions.intro")]} />
-
-      <ol className="stack stack-4">
-        {round.map((exercise, index) => {
-          const value = answers[index] ?? "";
-          const isChecked = checked[index];
-          const isCorrect = isChecked && correctAnswer(exercise, value) !== null;
-          const completed = isCorrect
-            ? completePrompt(exercise.prompt, canonicalAnswer(exercise, value))
-            : null;
-          return (
-            <li key={index} className="card">
-              {completed ? (
-                <div className="prompt completed-sentence">
-                  <span lang="nl">{completed}</span> <SpeakButton text={completed} />
-                </div>
-              ) : (
-                <div className="prompt" lang="nl">
-                  {exercise.prompt}
-                </div>
-              )}
-              <div className="row-gap space-top">
-                <input
-                  aria-label={exercise.prompt}
-                  value={value}
-                  disabled={isChecked}
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  onChange={(e) => update(index, e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      void check(index);
-                    }
-                  }}
-                  className={`field field-narrow ${
-                    isChecked ? (isCorrect ? "is-correct" : "is-wrong") : ""
-                  }`}
-                />
-                {!isChecked && (
-                  <button
-                    type="button"
-                    onClick={() => void check(index)}
-                    disabled={!value.trim()}
-                    className="btn"
-                  >
-                    {t("prepositions.checkAnswer")}
-                  </button>
-                )}
-              </div>
-              {isChecked && !isCorrect && (
-                <div className="hint-error">
-                  {t("prepositions.answerLabel")}{" "}
-                  <span lang="nl">{exercise.accepted.join(" / ")}</span>
-                </div>
-              )}
-              {isChecked && locale !== "nl" && exercise.translation?.[locale] && (
-                <div className="explain">
-                  {t("prepositions.translation")} {exercise.translation[locale]}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <div className="table-wrap">
+        <table className="data-table">
+          <tbody>
+            {round.map((exercise, index) => {
+              const value = answers[index] ?? "";
+              const isChecked = checked[index];
+              const isCorrect = isChecked && correctAnswer(exercise, value) !== null;
+              const completed = isCorrect
+                ? completePrompt(exercise.prompt, canonicalAnswer(exercise, value))
+                : null;
+              return (
+                <tr key={index}>
+                  <td>
+                    {completed ? (
+                      <div className="completed-sentence">
+                        <span lang="nl">{completed}</span>{" "}
+                        <SpeakButton text={completed} />
+                      </div>
+                    ) : (
+                      <div className="prompt" lang="nl">
+                        {exercise.prompt}
+                      </div>
+                    )}
+                    {isChecked && !isCorrect && (
+                      <div className="hint-error">
+                        {t("prepositions.answerLabel")}{" "}
+                        <span lang="nl">{exercise.accepted.join(" / ")}</span>
+                      </div>
+                    )}
+                    {isChecked && locale !== "nl" && exercise.translation?.[locale] && (
+                      <div className="explain">
+                        {t("prepositions.translation")} {exercise.translation[locale]}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    <input
+                      aria-label={exercise.prompt}
+                      value={value}
+                      disabled={isChecked}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      onChange={(e) => update(index, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void check(index);
+                        }
+                      }}
+                      className={`field field-narrow ${
+                        isChecked ? (isCorrect ? "is-correct" : "is-wrong") : ""
+                      }`}
+                    />
+                  </td>
+                  <td className="check-col">
+                    {!isChecked && (
+                      <button
+                        type="button"
+                        onClick={() => void check(index)}
+                        disabled={!value.trim()}
+                        className="btn btn-compact small"
+                      >
+                        {t("prepositions.checkAnswer")}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
       {finished && (
         <div className="row-gap">
