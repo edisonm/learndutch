@@ -10,7 +10,7 @@ export type AiCapability = {
   serverKey: boolean;
   /** Users may save a personal key in this browser. */
   allowUserKey: boolean;
-  /** Signed-in user has an assigned LiteLLM virtual key and usable config. */
+  /** Signed-in user has an assigned AI server (URL, key and model). */
   assignedAi?: boolean;
   /** False for guest mode; guests may only use their own key. */
   authenticated?: boolean;

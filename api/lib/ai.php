@@ -17,9 +17,9 @@ function ai_settings(): array
 }
 
 /**
- * Advertises AI capabilities; never includes any key or assigned base URL.
- * `assignedAi` is only true when the caller is signed in and has an assigned
- * virtual key with a usable base URL and model.
+ * Advertises AI capabilities; never includes any key or assigned server URL.
+ * `assignedAi` is only true when the caller is signed in and has an assigned AI
+ * server (base URL, API key and model).
  */
 function ai_capability(bool $assignedAi = false): array
 {

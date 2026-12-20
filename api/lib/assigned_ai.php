@@ -24,8 +24,9 @@ function assigned_ai_require_enabled(): void
 }
 
 /**
- * Returns the per-user direct LiteLLM connection when assigned AI is usable,
- * otherwise null. Never logs or exposes the key outside this response.
+ * Returns the per-user direct OpenAI-compatible AI server connection when
+ * assigned AI is usable, otherwise null. Never logs or exposes the key outside
+ * this response.
  */
 function assigned_ai_connection(string $userId): ?array
 {
@@ -33,19 +34,13 @@ function assigned_ai_connection(string $userId): ?array
     if (!in_array($cfg['mode'], ['byok', 'both'], true)) {
         return null;
     }
-    $baseUrl = trim((string) ($cfg['intranet_base_url'] ?? ''));
-    if ($baseUrl === '') {
-        return null;
-    }
     $credentials = user_ai_credentials($userId);
-    if ($credentials === null || trim($credentials['apiKey']) === '') {
+    if ($credentials === null) {
         return null;
     }
+    $baseUrl = trim((string) ($credentials['baseUrl'] ?? ''));
     $model = trim((string) ($credentials['model'] ?? ''));
-    if ($model === '') {
-        $model = trim((string) ($cfg['intranet_model'] ?? ''));
-    }
-    if ($model === '') {
+    if ($baseUrl === '' || $model === '') {
         return null;
     }
     return [
@@ -59,23 +54,15 @@ function assigned_ai_connection(string $userId): ?array
 function assigned_ai_require_connection(string $userId): array
 {
     assigned_ai_require_enabled();
-    $cfg = ai_settings();
-    if (trim((string) ($cfg['intranet_base_url'] ?? '')) === '') {
-        throw new HttpError('AI is not configured on this server.', 503);
-    }
     $credentials = user_ai_credentials($userId);
-    if ($credentials === null || trim($credentials['apiKey']) === '') {
-        throw new HttpError('No AI key is assigned to this account.', 403);
-    }
+    $baseUrl = trim((string) ($credentials['baseUrl'] ?? ''));
     $model = trim((string) ($credentials['model'] ?? ''));
-    if ($model === '') {
-        $model = trim((string) ($cfg['intranet_model'] ?? ''));
+    if ($credentials === null || $baseUrl === '' || $model === '') {
+        throw new HttpError('No AI server is assigned to this account.', 403);
     }
-    if ($model === '') {
-        throw new HttpError('No AI model is configured for this account.', 503);
-    }
+    $cfg = ai_settings();
     return [
-        'baseUrl' => rtrim((string) $cfg['intranet_base_url'], '/'),
+        'baseUrl' => rtrim($baseUrl, '/'),
         'apiKey' => $credentials['apiKey'],
         'model' => $model,
         'reasoning_effort' => trim((string) ($cfg['reasoning_effort'] ?? '')),
@@ -272,8 +259,8 @@ function assigned_ai_complete(string $route, stdClass $body, string $raw): array
 
 /**
  * Prepare/complete halves of the assigned-key AI flow. The browser calls the
- * configured LiteLLM router directly with the user's assigned virtual key; this
- * server builds prompts, counts quota and parses replies.
+ * user's configured OpenAI-compatible AI server directly with the assigned
+ * API key; this server builds prompts, counts quota and parses replies.
  */
 function handle_assigned_ai_route(string $action): array
 {

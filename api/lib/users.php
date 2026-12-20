@@ -4,10 +4,12 @@ declare(strict_types=1);
 const DUMMY_PASSWORD_HASH = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
 const USER_AI_KEY_MAX_LENGTH = 1024;
 const USER_AI_MODEL_MAX_LENGTH = 200;
+const USER_AI_BASE_URL_MAX_LENGTH = 2048;
 
 function map_user_row(array $row): array
 {
     $aiModel = $row['ai_model'] ?? null;
+    $aiBaseUrl = $row['ai_base_url'] ?? null;
     return [
         'id' => (string) $row['id'],
         'username' => (string) $row['username'],
@@ -20,6 +22,7 @@ function map_user_row(array $row): array
         'updatedAt' => (string) $row['updated_at'],
         'lastLoginAt' => $row['last_login_at'] !== null ? (string) $row['last_login_at'] : null,
         'aiKeySet' => (bool) (int) ($row['ai_key_set'] ?? 0),
+        'aiBaseUrl' => is_string($aiBaseUrl) && trim($aiBaseUrl) !== '' ? trim($aiBaseUrl) : null,
         'aiModel' => is_string($aiModel) && trim($aiModel) !== '' ? trim($aiModel) : null,
     ];
 }
@@ -36,6 +39,7 @@ function public_user(array $user): array
         'updatedAt' => $user['updatedAt'],
         'lastLoginAt' => $user['lastLoginAt'],
         'aiKeySet' => (bool) ($user['aiKeySet'] ?? false),
+        'aiBaseUrl' => $user['aiBaseUrl'] ?? null,
         'aiModel' => $user['aiModel'] ?? null,
     ];
 }
@@ -43,8 +47,9 @@ function public_user(array $user): array
 function find_user_by_id(string $id): ?array
 {
     $stmt = db()->prepare(
-        'SELECT u.*, CASE WHEN k.user_id IS NULL THEN 0 ELSE 1 END AS ai_key_set, k.model AS ai_model '
-        . 'FROM users u LEFT JOIN user_ai_keys k ON k.user_id = u.id WHERE u.id = ? LIMIT 1'
+        'SELECT u.*, CASE WHEN k.user_id IS NULL THEN 0 ELSE 1 END AS ai_key_set, '
+        . 'k.base_url AS ai_base_url, k.model AS ai_model '
+        . 'FROM users u LEFT JOIN user_ai_credentials k ON k.user_id = u.id WHERE u.id = ? LIMIT 1'
     );
     $stmt->execute([$id]);
     $row = $stmt->fetch();
@@ -58,8 +63,9 @@ function find_user_by_username(string $username): ?array
         return null;
     }
     $stmt = db()->prepare(
-        'SELECT u.*, CASE WHEN k.user_id IS NULL THEN 0 ELSE 1 END AS ai_key_set, k.model AS ai_model '
-        . 'FROM users u LEFT JOIN user_ai_keys k ON k.user_id = u.id WHERE u.username = ? LIMIT 1'
+        'SELECT u.*, CASE WHEN k.user_id IS NULL THEN 0 ELSE 1 END AS ai_key_set, '
+        . 'k.base_url AS ai_base_url, k.model AS ai_model '
+        . 'FROM users u LEFT JOIN user_ai_credentials k ON k.user_id = u.id WHERE u.username = ? LIMIT 1'
     );
     $stmt->execute([$username]);
     $row = $stmt->fetch();
@@ -69,8 +75,9 @@ function find_user_by_username(string $username): ?array
 function list_users(): array
 {
     $rows = db()->query(
-        'SELECT u.*, CASE WHEN k.user_id IS NULL THEN 0 ELSE 1 END AS ai_key_set, k.model AS ai_model '
-        . 'FROM users u LEFT JOIN user_ai_keys k ON k.user_id = u.id ORDER BY u.username ASC'
+        'SELECT u.*, CASE WHEN k.user_id IS NULL THEN 0 ELSE 1 END AS ai_key_set, '
+        . 'k.base_url AS ai_base_url, k.model AS ai_model '
+        . 'FROM users u LEFT JOIN user_ai_credentials k ON k.user_id = u.id ORDER BY u.username ASC'
     )->fetchAll();
     return array_map('map_user_row', $rows);
 }
@@ -167,6 +174,46 @@ function validate_ai_api_key_input(mixed $value): string
     return $key;
 }
 
+/**
+ * Validates the browser-facing AI server base URL for an assigned key. The app
+ * is served over HTTPS, so only HTTPS URLs are accepted; credentials, query
+ * strings and fragments are rejected. Returns null for an empty value.
+ */
+function validate_ai_base_url_input(mixed $value): ?string
+{
+    if (!is_string($value)) {
+        throw new HttpError('invalidAiBaseUrl', 400);
+    }
+    $url = trim($value);
+    if ($url === '') {
+        return null;
+    }
+    if (strlen($url) > USER_AI_BASE_URL_MAX_LENGTH || preg_match('/[\x00-\x20\x7f]/', $url) === 1) {
+        throw new HttpError('invalidAiBaseUrl', 400);
+    }
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+        throw new HttpError('invalidAiBaseUrl', 400);
+    }
+    if (isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
+        throw new HttpError('invalidAiBaseUrl', 400);
+    }
+    if (strtolower((string) $parts['scheme']) !== 'https') {
+        throw new HttpError('invalidAiBaseUrl', 400);
+    }
+    $host = strtolower((string) $parts['host']);
+    if ($host === '') {
+        throw new HttpError('invalidAiBaseUrl', 400);
+    }
+    $port = isset($parts['port']) ? (int) $parts['port'] : 443;
+    if ($port < 1 || $port > 65535) {
+        throw new HttpError('invalidAiBaseUrl', 400);
+    }
+    $portPart = $port !== 443 ? ':' . $port : '';
+    $path = isset($parts['path']) && is_string($parts['path']) ? rtrim($parts['path'], '/') : '';
+    return 'https://' . $host . $portPart . $path;
+}
+
 function validate_ai_model_input(mixed $value): ?string
 {
     if (!is_string($value)) {
@@ -182,9 +229,14 @@ function validate_ai_model_input(mixed $value): ?string
     return $model;
 }
 
+/**
+ * Returns the user's assigned AI server credentials. A row is usable only when
+ * the base URL, API key and model are all present; partial rows (for example
+ * after migration) return null.
+ */
 function user_ai_credentials(string $userId): ?array
 {
-    $stmt = db()->prepare('SELECT api_key, model FROM user_ai_keys WHERE user_id = ? LIMIT 1');
+    $stmt = db()->prepare('SELECT base_url, api_key, model FROM user_ai_credentials WHERE user_id = ? LIMIT 1');
     $stmt->execute([$userId]);
     $row = $stmt->fetch();
     if (!$row) {
@@ -194,43 +246,94 @@ function user_ai_credentials(string $userId): ?array
     if ($key === '') {
         return null;
     }
+    $baseUrl = isset($row['base_url']) && is_string($row['base_url']) ? trim($row['base_url']) : '';
     $model = isset($row['model']) && is_string($row['model']) ? trim($row['model']) : '';
     return [
+        'baseUrl' => $baseUrl !== '' ? $baseUrl : null,
         'apiKey' => $key,
         'model' => $model !== '' ? $model : null,
     ];
 }
 
 /**
- * Applies validated AI credential changes. Null $apiKey with $keyProvided
- * clears the assignment; omitting a field leaves it unchanged.
+ * Validates a credential change against the existing row and returns the next
+ * complete assignment, or null when the assignment should be removed. Clearing
+ * the key removes the whole assignment; URL, key and model must otherwise all
+ * be present together.
+ */
+function resolve_user_ai_credentials_update(
+    ?array $existing,
+    bool $baseUrlProvided,
+    ?string $baseUrl,
+    bool $keyProvided,
+    ?string $apiKey,
+    bool $modelProvided,
+    ?string $model
+): ?array {
+    if ($keyProvided && $apiKey === null) {
+        if (($baseUrlProvided && $baseUrl !== null) || ($modelProvided && $model !== null)) {
+            throw new HttpError('aiKeyRequired', 400);
+        }
+        return null;
+    }
+
+    $nextKey = $keyProvided ? $apiKey : ($existing['apiKey'] ?? null);
+    $nextBaseUrl = $baseUrlProvided ? $baseUrl : ($existing['baseUrl'] ?? null);
+    $nextModel = $modelProvided ? $model : ($existing['model'] ?? null);
+
+    if ($nextKey === null) {
+        if ($nextBaseUrl !== null || $nextModel !== null) {
+            throw new HttpError('aiKeyRequired', 400);
+        }
+        return null;
+    }
+    if ($nextBaseUrl === null) {
+        throw new HttpError('aiBaseUrlRequired', 400);
+    }
+    if ($nextModel === null) {
+        throw new HttpError('aiModelRequired', 400);
+    }
+    return [
+        'baseUrl' => $nextBaseUrl,
+        'apiKey' => $nextKey,
+        'model' => $nextModel,
+    ];
+}
+
+/**
+ * Applies validated AI server credential changes. Clearing the API key with
+ * $keyProvided removes the whole assignment; omitting a field leaves it
+ * unchanged.
  */
 function update_user_ai_credentials(
     string $userId,
+    bool $baseUrlProvided,
+    ?string $baseUrl,
     bool $keyProvided,
     ?string $apiKey,
     bool $modelProvided,
     ?string $model
 ): void {
-    $existing = user_ai_credentials($userId);
-    $existingKey = $existing['apiKey'] ?? null;
-    $existingModel = $existing['model'] ?? null;
+    $next = resolve_user_ai_credentials_update(
+        user_ai_credentials($userId),
+        $baseUrlProvided,
+        $baseUrl,
+        $keyProvided,
+        $apiKey,
+        $modelProvided,
+        $model
+    );
 
-    $nextKey = $keyProvided ? $apiKey : $existingKey;
-    $nextModel = $modelProvided ? $model : $existingModel;
-
-    if ($nextKey === null) {
-        if ($modelProvided && $model !== null) {
-            throw new HttpError('invalidAiKey', 400);
-        }
-        $stmt = db()->prepare('DELETE FROM user_ai_keys WHERE user_id = ?');
+    if ($next === null) {
+        $stmt = db()->prepare('DELETE FROM user_ai_credentials WHERE user_id = ?');
         $stmt->execute([$userId]);
     } else {
         $stmt = db()->prepare(
-            'INSERT INTO user_ai_keys (user_id, api_key, model, updated_at) VALUES (?, ?, ?, ?) '
-            . 'ON DUPLICATE KEY UPDATE api_key = VALUES(api_key), model = VALUES(model), updated_at = VALUES(updated_at)'
+            'INSERT INTO user_ai_credentials (user_id, base_url, api_key, model, updated_at) VALUES (?, ?, ?, ?, ?) '
+            . 'ON DUPLICATE KEY UPDATE base_url = VALUES(base_url), api_key = VALUES(api_key), '
+            . 'model = VALUES(model), updated_at = VALUES(updated_at)'
         );
-        $stmt->execute([$userId, $nextKey, $nextModel, now_iso()]);
+        $stmt->execute([$userId, $next['baseUrl'], $next['apiKey'], $next['model'], now_iso()]);
     }
     $touch = db()->prepare('UPDATE users SET updated_at = ? WHERE id = ?');
     $touch->execute([now_iso(), $userId]);

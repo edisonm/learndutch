@@ -45,12 +45,8 @@ return [
         'timeout_seconds' => 120,
         // Only enable for a trusted company gateway that uses private addresses.
         'allow_private_base_url' => false,
-        // Browser-facing LiteLLM/OpenAI-compatible router for signed-in users
-        // with an assigned virtual key. Must be HTTPS; include /v1 in the path.
-        // Example: 'https://litellm/v1'
-        'intranet_base_url' => '',
-        // Default model for assigned-key calls when the user has no override.
-        'intranet_model' => '',
+        // Per-user AI servers (OpenAI-compatible base URL, API key and model)
+        // are configured by admins in Settings -> Users, not in this file.
     ],
     'setup' => [
         // Required by api/install.php. Generate with: openssl rand -base64 24

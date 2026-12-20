@@ -663,7 +663,7 @@ function handle_ai_generate_prepositions(stdClass $body, ?string $userId): array
 
 function handle_ai_test(stdClass $body, ?string $userId): array
 {
-    unset($body, $userId);
+    unset($body);
     $capability = ai_capability();
     if ($capability['mode'] === 'off') {
         throw new HttpError('AI is disabled on this server.', 503);

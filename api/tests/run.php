@@ -123,7 +123,7 @@ function t_wipe(): void
 {
     $pdo = db();
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-    foreach (['users', 'user_ai_keys', 'user_state', 'ai_usage', 'login_attempts'] as $table) {
+    foreach (['users', 'user_ai_credentials', 'user_state', 'ai_usage', 'login_attempts'] as $table) {
         $pdo->exec("TRUNCATE TABLE `{$table}`");
     }
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
@@ -405,6 +405,35 @@ t_test('profile validation and password hashing', function (): void {
     t_true(slugify_username('José María') === 'jose-maria', 'slugify transliterates');
 });
 
+t_test('schema migration renames user_ai_keys and adds the per-user base URL', function (): void {
+    $pdo = db();
+    run_schema_sql($pdo);
+    t_true(schema_table_exists($pdo, 'user_ai_credentials'));
+    t_true(schema_column_exists($pdo, 'user_ai_credentials', 'base_url'));
+
+    // Recreate the legacy table and verify the idempotent migration upgrades it.
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+    $pdo->exec('DROP TABLE IF EXISTS `user_ai_credentials`');
+    $pdo->exec(
+        'CREATE TABLE `user_ai_keys` ('
+        . 'user_id VARCHAR(64) NOT NULL, '
+        . 'api_key VARCHAR(1024) NOT NULL, '
+        . 'model VARCHAR(200) NULL, '
+        . 'updated_at VARCHAR(32) NOT NULL, '
+        . 'PRIMARY KEY (user_id), '
+        . 'CONSTRAINT fk_user_ai_keys_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE'
+        . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+
+    run_schema_sql($pdo);
+    t_false(schema_table_exists($pdo, 'user_ai_keys'));
+    t_true(schema_table_exists($pdo, 'user_ai_credentials'));
+    t_true(schema_column_exists($pdo, 'user_ai_credentials', 'base_url'));
+    run_schema_sql($pdo);
+    t_true(schema_column_exists($pdo, 'user_ai_credentials', 'base_url'));
+});
+
 t_test('mysql schema, users, admin guards and session version bumps', function (): void {
     run_schema_sql(db());
     t_wipe();
@@ -491,40 +520,95 @@ t_test('mysql schema, users, admin guards and session version bumps', function (
     t_false(array_key_exists('passwordHash', $public));
     t_false(array_key_exists('sessionVersion', $public));
     t_same(false, $public['aiKeySet']);
+    t_same(null, $public['aiBaseUrl']);
     t_same(null, $public['aiModel']);
 
     t_expect_http(fn () => validate_ai_api_key_input(''), 400, 'invalidAiKey');
     t_expect_http(fn () => validate_ai_api_key_input("bad key"), 400, 'invalidAiKey');
     t_expect_http(fn () => validate_ai_api_key_input(123), 400, 'invalidAiKey');
+    t_same(null, validate_ai_base_url_input(''));
+    t_same('https://litellm/v1', validate_ai_base_url_input('  https://litellm/v1/  '));
+    t_expect_http(fn () => validate_ai_base_url_input('http://litellm/v1'), 400, 'invalidAiBaseUrl');
+    t_expect_http(fn () => validate_ai_base_url_input('not a url'), 400, 'invalidAiBaseUrl');
+    t_expect_http(fn () => validate_ai_base_url_input(123), 400, 'invalidAiBaseUrl');
     t_same(null, validate_ai_model_input(''));
     t_same('my-model', validate_ai_model_input('  my-model  '));
     t_expect_http(fn () => validate_ai_model_input(str_repeat('m', 201)), 400, 'invalidAiModel');
     t_expect_http(fn () => validate_ai_model_input("bad\nmodel"), 400, 'invalidAiModel');
 
-    update_user_ai_credentials($admin2['id'], true, 'sk-assigned-1', true, 'assigned-model');
+    update_user_ai_credentials(
+        $admin2['id'],
+        true,
+        'https://litellm/v1',
+        true,
+        'sk-assigned-1',
+        true,
+        'assigned-model'
+    );
     $withAi = find_user_by_id($admin2['id']);
     t_true($withAi !== null && $withAi['aiKeySet'] === true);
+    t_same('https://litellm/v1', $withAi['aiBaseUrl']);
     t_same('assigned-model', $withAi['aiModel']);
     $publicAi = public_user($withAi);
     t_false(array_key_exists('apiKey', $publicAi));
     t_false(str_contains(json_encode_throw($publicAi), 'sk-assigned-1'));
 
-    update_user_ai_credentials($admin2['id'], false, null, true, null);
+    update_user_ai_credentials($admin2['id'], false, null, false, null, true, 'model-two');
     $withAi = find_user_by_id($admin2['id']);
     t_true($withAi !== null && $withAi['aiKeySet'] === true, 'omitting key keeps it');
-    t_same(null, $withAi['aiModel']);
-    update_user_ai_credentials($admin2['id'], true, 'sk-assigned-2', false, null);
-    t_same('sk-assigned-2', user_ai_credentials($admin2['id'])['apiKey'] ?? null);
-    update_user_ai_credentials($admin2['id'], true, null, true, null);
+    t_same('model-two', $withAi['aiModel']);
+    t_same('https://litellm/v1', $withAi['aiBaseUrl']);
+    update_user_ai_credentials($admin2['id'], true, 'https://other/v1', true, 'sk-assigned-2', false, null);
+    $credentials = user_ai_credentials($admin2['id']);
+    t_same('sk-assigned-2', $credentials['apiKey'] ?? null);
+    t_same('https://other/v1', $credentials['baseUrl'] ?? null);
+    t_same('model-two', $credentials['model'] ?? null);
+    update_user_ai_credentials($admin2['id'], true, null, true, null, true, null);
+    t_same(null, user_ai_credentials($admin2['id']));
+
+    // URL, key and model must be complete together.
+    t_expect_http(
+        fn () => update_user_ai_credentials($admin2['id'], true, 'https://litellm/v1', true, 'sk-partial', false, null),
+        400,
+        'aiModelRequired'
+    );
+    t_expect_http(
+        fn () => update_user_ai_credentials($admin2['id'], true, 'https://litellm/v1', false, null, true, 'm'),
+        400,
+        'aiKeyRequired'
+    );
+    update_user_ai_credentials($admin2['id'], true, 'https://litellm/v1', true, 'sk-kept', true, 'm');
+    t_expect_http(
+        fn () => update_user_ai_credentials($admin2['id'], false, null, false, null, true, null),
+        400,
+        'aiModelRequired'
+    );
+    t_expect_http(
+        fn () => update_user_ai_credentials($admin2['id'], true, 'https://litellm/v1', true, null, false, null),
+        400,
+        'aiKeyRequired'
+    );
+    update_user_ai_credentials($admin2['id'], true, null, true, null, true, null);
     t_same(null, user_ai_credentials($admin2['id']));
     t_same(false, find_user_by_id($admin2['id'])['aiKeySet']);
 
+    // A migrated partial row (key without URL/model) is not usable until completed.
+    db()->prepare(
+        'INSERT INTO user_ai_credentials (user_id, base_url, api_key, model, updated_at) VALUES (?, NULL, ?, NULL, ?)'
+    )->execute([$admin2['id'], 'sk-legacy', now_iso()]);
+    t_true(user_ai_credentials($admin2['id']) !== null);
+    t_same(null, assigned_ai_connection($admin2['id']));
+    t_expect_http(fn () => assigned_ai_require_connection($admin2['id']), 403, 'No AI server is assigned to this account.');
+    update_user_ai_credentials($admin2['id'], true, 'https://litellm/v1', false, null, true, 'legacy-model');
+    t_same('https://litellm/v1', assigned_ai_connection($admin2['id'])['baseUrl'] ?? null);
+    update_user_ai_credentials($admin2['id'], true, null, true, null, true, null);
+
     $otherTmp = create_user(['username' => 'cascade', 'displayName' => 'Cascade', 'password' => T_TEST_PASSWORD]);
-    update_user_ai_credentials($otherTmp['id'], true, 'sk-cascade-user', false, null);
+    update_user_ai_credentials($otherTmp['id'], true, 'https://litellm/v1', true, 'sk-cascade-user', true, 'm');
     delete_user($otherTmp['id']);
-    $stmtKeys = db()->prepare('SELECT COUNT(*) FROM user_ai_keys WHERE user_id = ?');
+    $stmtKeys = db()->prepare('SELECT COUNT(*) FROM user_ai_credentials WHERE user_id = ?');
     $stmtKeys->execute([$otherTmp['id']]);
-    t_same('0', (string) $stmtKeys->fetchColumn(), 'deleting a user removes the assigned key');
+    t_same('0', (string) $stmtKeys->fetchColumn(), 'deleting a user removes the assigned credentials');
 });
 
 t_test('login rate limits are stored in mysql and expire', function (): void {
@@ -604,8 +688,6 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
     $cfg['ai']['base_url'] = 'https://api.openai.com/v1';
     $cfg['ai']['reasoning_effort'] = '';
     $cfg['ai']['allow_private_base_url'] = false;
-    $cfg['ai']['intranet_base_url'] = '';
-    $cfg['ai']['intranet_model'] = '';
     t_headers();
 
     t_true(ip_is_public('8.8.8.8'));
@@ -724,31 +806,32 @@ t_test('AI mode matrix and SSRF-safe base URL validation', function (): void {
     t_headers();
 });
 
-t_test('assigned LiteLLM URL and model config accept HTTPS and reject unsafe values', function (): void {
+t_test('assigned AI server URLs accept HTTPS and reject unsafe values', function (): void {
     $cases = [
         ['https://litellm/v1', 'https://litellm/v1'],
         ['https://litellm/v1/', 'https://litellm/v1'],
         ['https://litellm.example.test/v1', 'https://litellm.example.test/v1'],
         ['https://litellm:8443/v1', 'https://litellm:8443/v1'],
-        ['http://litellm/v1', ''],
-        ['https://user:pass@litellm/v1', ''],
-        ['https://litellm/v1?x=1', ''],
-        ['https://litellm/v1#fragment', ''],
-        ['not a url', ''],
-        ['', ''],
+        ['  https://LiteLLM.example/v1  ', 'https://litellm.example/v1'],
+        ['', null],
     ];
     foreach ($cases as [$input, $expected]) {
-        $config = default_config();
-        $config['ai']['intranet_base_url'] = $input;
-        normalize_config($config);
-        t_same($expected, $config['ai']['intranet_base_url'], 'normalized ' . var_export($input, true));
+        t_same($expected, validate_ai_base_url_input($input), 'normalized ' . var_export($input, true));
     }
-    foreach ([['  gpt-test  ', 'gpt-test'], ['', ''], ["bad\nmodel", ''], [str_repeat('m', 201), '']] as [$input, $expected]) {
-        $config = default_config();
-        $config['ai']['intranet_model'] = $input;
-        normalize_config($config);
-        t_same($expected, $config['ai']['intranet_model'], 'model ' . var_export($input, true));
+    $invalid = [
+        'http://litellm/v1',
+        'https://user:pass@litellm/v1',
+        'https://litellm/v1?x=1',
+        'https://litellm/v1#fragment',
+        'not a url',
+        'ftp://litellm/v1',
+        'https:///v1',
+        'https://' . str_repeat('a', 2040) . '/v1',
+    ];
+    foreach ($invalid as $input) {
+        t_expect_http(fn () => validate_ai_base_url_input($input), 400, 'invalidAiBaseUrl');
     }
+    t_expect_http(fn () => validate_ai_base_url_input(123), 400, 'invalidAiBaseUrl');
 });
 
 t_test('AI quota counts only server-key usage and resets by UTC day', function (): void {
@@ -1128,28 +1211,39 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
         t_same(['error' => 'displayNameRequired'], t_http($base, 'POST', '/api/users', ['username' => 'valid', 'displayName' => ' ', 'password' => T_TEST_PASSWORD], $adminCookie)['json']);
         t_same(['error' => 'invalidPassword'], t_http($base, 'POST', '/api/users', ['username' => 'valid', 'displayName' => 'Valid', 'password' => 'short'], $adminCookie)['json']);
 
-        // Admin AI key/model create, update, clear and never expose the key.
+        // Admin AI server create, update, clear and never expose the key.
         t_same(['error' => 'invalidAiKey'], t_http($base, 'POST', '/api/users', ['username' => 'badkey', 'displayName' => 'Bad', 'password' => T_TEST_PASSWORD, 'aiApiKey' => 'bad key'], $adminCookie)['json']);
-        t_same(['error' => 'invalidAiKey'], t_http($base, 'POST', '/api/users', ['username' => 'nomodelkey', 'displayName' => 'Bad', 'password' => T_TEST_PASSWORD, 'aiModel' => 'm'], $adminCookie)['json']);
-        t_same(['error' => 'invalidAiModel'], t_http($base, 'POST', '/api/users', ['username' => 'badmodel', 'displayName' => 'Bad', 'password' => T_TEST_PASSWORD, 'aiApiKey' => 'sk-ok', 'aiModel' => str_repeat('m', 201)], $adminCookie)['json']);
-        $res = t_http($base, 'POST', '/api/users', ['username' => 'withai', 'displayName' => 'With AI', 'password' => T_TEST_PASSWORD, 'aiApiKey' => 'sk-with-ai', 'aiModel' => 'model-one'], $adminCookie);
+        t_same(['error' => 'aiKeyRequired'], t_http($base, 'POST', '/api/users', ['username' => 'nomodelkey', 'displayName' => 'Bad', 'password' => T_TEST_PASSWORD, 'aiModel' => 'm'], $adminCookie)['json']);
+        t_same(['error' => 'invalidAiBaseUrl'], t_http($base, 'POST', '/api/users', ['username' => 'badurl', 'displayName' => 'Bad', 'password' => T_TEST_PASSWORD, 'aiApiKey' => 'sk-ok', 'aiBaseUrl' => 'http://litellm/v1', 'aiModel' => 'm'], $adminCookie)['json']);
+        t_same(['error' => 'invalidAiModel'], t_http($base, 'POST', '/api/users', ['username' => 'badmodel', 'displayName' => 'Bad', 'password' => T_TEST_PASSWORD, 'aiApiKey' => 'sk-ok', 'aiBaseUrl' => 'https://litellm/v1', 'aiModel' => str_repeat('m', 201)], $adminCookie)['json']);
+        $res = t_http($base, 'POST', '/api/users', ['username' => 'withai', 'displayName' => 'With AI', 'password' => T_TEST_PASSWORD, 'aiApiKey' => 'sk-with-ai', 'aiBaseUrl' => 'https://litellm/v1', 'aiModel' => 'model-one'], $adminCookie);
         t_same(201, $res['status']);
         $withAi = $res['json']['user'];
         t_true($withAi['aiKeySet'] === true);
+        t_same('https://litellm/v1', $withAi['aiBaseUrl']);
         t_same('model-one', $withAi['aiModel']);
         t_false(str_contains($res['body'], 'sk-with-ai'));
-        $res = t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiApiKey' => 'sk-replaced', 'aiModel' => 'model-two'], $adminCookie);
+        $res = t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiApiKey' => 'sk-replaced', 'aiBaseUrl' => 'https://litellm2/v1', 'aiModel' => 'model-two'], $adminCookie);
         t_same(200, $res['status']);
         t_true($res['json']['user']['aiKeySet'] === true);
+        t_same('https://litellm2/v1', $res['json']['user']['aiBaseUrl']);
         t_same('model-two', $res['json']['user']['aiModel']);
         t_false(str_contains($res['body'], 'sk-replaced'));
+        $res = t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiBaseUrl' => 'https://litellm3/v1'], $adminCookie);
+        t_same(200, $res['status']);
+        t_same('https://litellm3/v1', $res['json']['user']['aiBaseUrl']);
+        t_same('model-two', $res['json']['user']['aiModel']);
         t_same(['error' => 'invalidAiKey'], t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiApiKey' => 'bad key'], $adminCookie)['json']);
+        t_same(['error' => 'invalidAiBaseUrl'], t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiBaseUrl' => 'https://litellm/v1?x=1'], $adminCookie)['json']);
         t_same(['error' => 'invalidAiModel'], t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiModel' => "bad\nmodel"], $adminCookie)['json']);
+        t_same(['error' => 'aiModelRequired'], t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiModel' => ''], $adminCookie)['json']);
         $res = t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiApiKey' => ''], $adminCookie);
         t_same(200, $res['status']);
         t_false($res['json']['user']['aiKeySet']);
+        t_same(null, $res['json']['user']['aiBaseUrl']);
         t_same(null, $res['json']['user']['aiModel']);
-        t_same(['error' => 'invalidAiKey'], t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiModel' => 'orphan-model'], $adminCookie)['json']);
+        t_same(['error' => 'aiKeyRequired'], t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiModel' => 'orphan-model'], $adminCookie)['json']);
+        t_same(['error' => 'aiBaseUrlRequired'], t_http($base, 'PATCH', '/api/users/' . $withAi['id'], ['aiApiKey' => 'sk-orphan', 'aiModel' => 'orphan-model'], $adminCookie)['json']);
         $res = t_http($base, 'GET', '/api/users', null, $adminCookie);
         t_false(str_contains($res['body'], 'sk-with-ai'));
         t_false(str_contains($res['body'], 'sk-replaced'));
@@ -1266,24 +1360,32 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
         t_same(403, $res['status']);
         t_same(['error' => 'Sign in to use the server AI key, or add your own API key in Settings.'], $res['json']);
 
-        // Assigned AI is advertised only to signed-in users with key + config.
-        update_user_ai_credentials($admin['id'], true, 'assigned-secret-key', true, 'assigned-model');
+        // Assigned AI is advertised only to signed-in users with a complete server config.
+        update_user_ai_credentials(
+            $admin['id'],
+            true,
+            'https://litellm/v1',
+            true,
+            'assigned-secret-key',
+            true,
+            'assigned-model'
+        );
         $res = t_http($base, 'GET', '/api/me', null, $adminCookie);
         t_same(200, $res['status']);
-        t_same(false, $res['json']['ai']['assignedAi'], 'base URL is not configured on the default server');
+        t_same(true, $res['json']['ai']['assignedAi']);
         t_false(str_contains($res['body'], 'assigned-secret-key'));
+        t_false(str_contains($res['body'], 'litellm/v1'), '/api/me must not expose the assigned server URL');
         $res = t_http($base, 'GET', '/api/users', null, $adminCookie);
         t_same(200, $res['status']);
         $listedAdmin = array_values(array_filter($res['json']['users'], static fn (array $u): bool => $u['id'] === $admin['id']))[0] ?? null;
         t_true($listedAdmin !== null && ($listedAdmin['aiKeySet'] ?? null) === true);
+        t_same('https://litellm/v1', $listedAdmin['aiBaseUrl'] ?? null);
         t_same('assigned-model', $listedAdmin['aiModel'] ?? null);
         t_false(str_contains($res['body'], 'assigned-secret-key'));
 
         [$assignedProc, $assignedLog, $assignedPort, $assignedStdin] = t_start_server(dirname(__DIR__) . '/dev-router.php', [
             'AI_MODE' => 'byok',
             'AI_API_KEY' => '',
-            'AI_INTRANET_BASE_URL' => 'https://litellm/v1',
-            'AI_INTRANET_MODEL' => 'server-default-model',
         ]);
         $servers[] = [$assignedProc, $assignedLog, $assignedStdin];
         $assignedBase = 'http://127.0.0.1:' . $assignedPort;
@@ -1306,7 +1408,7 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
             'assignedAi' => false,
         ], $res['json']);
         t_false(str_contains($res['body'], 'litellm/v1'), 'guest capability must not reveal the assigned base URL');
-        update_user_ai_credentials($admin['id'], true, null, true, null);
+        update_user_ai_credentials($admin['id'], true, null, true, null, true, null);
         $res = t_http($assignedBase, 'GET', '/api/me', null, $adminCookie);
         t_same(false, $res['json']['ai']['assignedAi']);
     } finally {
@@ -1326,7 +1428,15 @@ t_test('HTTP API: auth, cookies, CSRF, state, admin UI, installer and AI modes',
 t_test('assigned AI prepare/complete routes require auth, validate and count quota', function (): void {
     t_wipe();
     $user = t_create_admin('intra');
-    update_user_ai_credentials($user['id'], true, 'assigned-virtual-key', false, null);
+    update_user_ai_credentials(
+        $user['id'],
+        true,
+        'https://litellm/v1',
+        true,
+        'assigned-virtual-key',
+        true,
+        'litellm-default-model'
+    );
     $server = t_start_server(dirname(__DIR__) . '/dev-router.php', [
         'AI_MODE' => 'byok',
         'AI_API_KEY' => 'super-secret-server-key',
@@ -1334,8 +1444,6 @@ t_test('assigned AI prepare/complete routes require auth, validate and count quo
         'AI_BASE_URL' => 'http://127.0.0.1:1/v1',
         'AI_ALLOW_PRIVATE_BASE_URL' => 'true',
         'AI_DAILY_LIMIT' => '5',
-        'AI_INTRANET_BASE_URL' => 'https://litellm/v1',
-        'AI_INTRANET_MODEL' => 'litellm-default-model',
     ]);
     try {
         $base = 'http://127.0.0.1:' . $server[2];
@@ -1506,19 +1614,27 @@ t_test('assigned AI prepare/complete routes require auth, validate and count quo
         t_same(429, $res['status']);
         t_contains('Daily AI limit reached (5 calls)', (string) ($res['json']['error'] ?? ''));
 
-        // Replacing the key/model takes effect on the next AI action; clearing rejects.
+        // Replacing the key/server/model takes effect on the next AI action; clearing rejects.
         db()->prepare('DELETE FROM ai_usage WHERE user_id = ?')->execute([$user['id']]);
-        update_user_ai_credentials($user['id'], true, 'replacement-key', true, 'user-override-model');
+        update_user_ai_credentials(
+            $user['id'],
+            true,
+            'https://litellm2/v1',
+            true,
+            'replacement-key',
+            true,
+            'user-override-model'
+        );
         $res = t_http($base, 'POST', '/api/ai-prepare', ['route' => 'chat', 'body' => $chatBody], $cookie);
         t_same(200, $res['status']);
         t_same('user-override-model', $res['json']['request']['model'] ?? null);
         t_same('replacement-key', $res['json']['connection']['apiKey'] ?? null);
-        t_same('https://litellm/v1', $res['json']['connection']['baseUrl'] ?? null);
+        t_same('https://litellm2/v1', $res['json']['connection']['baseUrl'] ?? null);
 
-        update_user_ai_credentials($user['id'], true, null, true, null);
+        update_user_ai_credentials($user['id'], true, null, true, null, true, null);
         $res = t_http($base, 'POST', '/api/ai-prepare', ['route' => 'chat', 'body' => $chatBody], $cookie);
         t_same(403, $res['status']);
-        t_same(['error' => 'No AI key is assigned to this account.'], $res['json']);
+        t_same(['error' => 'No AI server is assigned to this account.'], $res['json']);
         $res = t_http($base, 'GET', '/api/me', null, $cookie);
         t_same(false, $res['json']['ai']['assignedAi']);
     } finally {

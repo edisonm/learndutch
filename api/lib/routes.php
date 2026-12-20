@@ -149,19 +149,35 @@ function handle_users_create(): array
             $aiKey = validate_ai_api_key_input($body->aiApiKey);
         }
     }
+    $aiBaseUrlProvided = property_exists($body, 'aiBaseUrl');
+    $aiBaseUrl = $aiBaseUrlProvided ? validate_ai_base_url_input($body->aiBaseUrl) : null;
     $aiModelProvided = property_exists($body, 'aiModel');
     $aiModel = $aiModelProvided ? validate_ai_model_input($body->aiModel) : null;
-    if ($aiModelProvided && $aiModel !== null && $aiKey === null) {
-        throw new HttpError('invalidAiKey', 400);
-    }
+    $nextAi = resolve_user_ai_credentials_update(
+        null,
+        $aiBaseUrlProvided,
+        $aiBaseUrl,
+        $aiKeyProvided,
+        $aiKey,
+        $aiModelProvided,
+        $aiModel
+    );
     $user = create_user([
         'username' => $body->username ?? null,
         'displayName' => $body->displayName ?? null,
         'password' => $body->password ?? null,
         'role' => $body->role ?? null,
     ]);
-    if ($aiKey !== null) {
-        update_user_ai_credentials($user['id'], true, $aiKey, $aiModelProvided, $aiModel);
+    if ($nextAi !== null) {
+        update_user_ai_credentials(
+            $user['id'],
+            true,
+            $nextAi['baseUrl'],
+            true,
+            $nextAi['apiKey'],
+            true,
+            $nextAi['model']
+        );
         $user = find_user_by_id($user['id']) ?? $user;
     }
     return ['user' => public_user($user)];
@@ -218,18 +234,25 @@ function handle_user_update(string $id): array
             $aiKey = validate_ai_api_key_input($body->aiApiKey);
         }
     }
+    $aiBaseUrlProvided = property_exists($body, 'aiBaseUrl');
+    $aiBaseUrl = $aiBaseUrlProvided ? validate_ai_base_url_input($body->aiBaseUrl) : null;
     $aiModelProvided = property_exists($body, 'aiModel');
     $aiModel = $aiModelProvided ? validate_ai_model_input($body->aiModel) : null;
+    $aiFieldsProvided = $aiKeyProvided || $aiBaseUrlProvided || $aiModelProvided;
 
     if (find_user_by_id($id) === null) {
         throw new HttpError('unknownUser', 404);
     }
-    if ($aiKeyProvided || $aiModelProvided) {
-        $existingCredentials = user_ai_credentials($id);
-        $resultingKey = $aiKeyProvided ? $aiKey : ($existingCredentials['apiKey'] ?? null);
-        if ($aiModelProvided && $aiModel !== null && $resultingKey === null) {
-            throw new HttpError('invalidAiKey', 400);
-        }
+    if ($aiFieldsProvided) {
+        resolve_user_ai_credentials_update( // validate before applying any other field
+            user_ai_credentials($id),
+            $aiBaseUrlProvided,
+            $aiBaseUrl,
+            $aiKeyProvided,
+            $aiKey,
+            $aiModelProvided,
+            $aiModel
+        );
     }
     if ($active !== null) {
         set_user_active($id, $active);
@@ -246,8 +269,16 @@ function handle_user_update(string $id): array
     if ($revoke) {
         revoke_user_sessions($id);
     }
-    if ($aiKeyProvided || $aiModelProvided) {
-        update_user_ai_credentials($id, $aiKeyProvided, $aiKey, $aiModelProvided, $aiModel);
+    if ($aiFieldsProvided) {
+        update_user_ai_credentials(
+            $id,
+            $aiBaseUrlProvided,
+            $aiBaseUrl,
+            $aiKeyProvided,
+            $aiKey,
+            $aiModelProvided,
+            $aiModel
+        );
     }
     $user = find_user_by_id($id);
     if ($user === null) {

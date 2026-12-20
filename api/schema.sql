@@ -16,13 +16,14 @@ CREATE TABLE IF NOT EXISTS users (
   UNIQUE KEY uq_users_username (username)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS user_ai_keys (
+CREATE TABLE IF NOT EXISTS user_ai_credentials (
   user_id VARCHAR(64) NOT NULL,
+  base_url VARCHAR(2048) NULL,
   api_key VARCHAR(1024) NOT NULL,
   model VARCHAR(200) NULL,
   updated_at VARCHAR(32) NOT NULL,
   PRIMARY KEY (user_id),
-  CONSTRAINT fk_user_ai_keys_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+  CONSTRAINT fk_user_ai_credentials_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS user_state (

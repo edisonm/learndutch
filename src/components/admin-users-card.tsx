@@ -14,6 +14,7 @@ export type AdminUser = {
   updatedAt?: string;
   lastLoginAt?: string | null;
   aiKeySet?: boolean;
+  aiBaseUrl?: string | null;
   aiModel?: string | null;
 };
 
@@ -24,7 +25,11 @@ const KNOWN_ERRORS = new Set([
   "duplicate",
   "lastAdmin",
   "invalidAiKey",
+  "invalidAiBaseUrl",
   "invalidAiModel",
+  "aiKeyRequired",
+  "aiBaseUrlRequired",
+  "aiModelRequired",
 ]);
 
 class AdminApiError extends Error {
@@ -65,18 +70,29 @@ function AdminUserAiEditor({
 }) {
   const { t } = useI18n();
   const [key, setKey] = useState("");
+  const [baseUrl, setBaseUrl] = useState(user.aiBaseUrl ?? "");
   const [model, setModel] = useState(user.aiModel ?? "");
   const [localError, setLocalError] = useState<string | null>(null);
 
   async function saveAi() {
     const keyValue = key.trim();
+    const baseUrlValue = baseUrl.trim();
     const modelValue = model.trim();
-    if (!user.aiKeySet && keyValue === "" && modelValue !== "") {
-      setLocalError(t("admin.aiKeyRequiredForModel"));
+    const hasExisting = Boolean(user.aiKeySet);
+    if (keyValue !== "" && baseUrlValue === "") {
+      setLocalError(t("admin.aiBaseUrlRequired"));
+      return;
+    }
+    if ((baseUrlValue !== "" || modelValue !== "") && keyValue === "" && !hasExisting) {
+      setLocalError(t("admin.aiKeyRequired"));
+      return;
+    }
+    if (baseUrlValue !== "" && modelValue === "") {
+      setLocalError(t("admin.aiModelRequired"));
       return;
     }
     setLocalError(null);
-    const body: Record<string, unknown> = { aiModel: modelValue };
+    const body: Record<string, unknown> = { aiBaseUrl: baseUrlValue, aiModel: modelValue };
     if (keyValue !== "") body.aiApiKey = keyValue;
     const ok = await onUpdate(user.id, body);
     if (ok) setKey("");
@@ -86,16 +102,34 @@ function AdminUserAiEditor({
     if (!window.confirm(t("admin.clearAiKeyConfirm", { name: user.username }))) return;
     setLocalError(null);
     const ok = await onUpdate(user.id, { aiApiKey: "" });
-    if (ok) setKey("");
+    if (ok) {
+      setKey("");
+      setBaseUrl("");
+      setModel("");
+    }
   }
 
   return (
     <div className="stack stack-2">
       <div className="hint">
         {user.aiKeySet ? t("admin.aiKeyConfigured") : t("admin.aiKeyMissing")}
+        {user.aiBaseUrl ? ` · ${user.aiBaseUrl}` : ""}
         {user.aiModel ? ` · ${t("admin.aiModel")}: ${user.aiModel}` : ""}
       </div>
       <div className="grid-2">
+        <label className="stack stack-2">
+          <span className="hint">{t("admin.aiBaseUrl")}</span>
+          <input
+            type="url"
+            autoComplete="off"
+            className="field"
+            maxLength={2048}
+            placeholder={t("admin.aiBaseUrlPlaceholder")}
+            value={baseUrl}
+            disabled={busy}
+            onChange={(e) => setBaseUrl(e.target.value)}
+          />
+        </label>
         <label className="stack stack-2">
           <span className="hint">{t("admin.setAiKey")}</span>
           <input
@@ -154,6 +188,7 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"admin" | "member">("member");
   const [aiKey, setAiKey] = useState("");
+  const [aiBaseUrl, setAiBaseUrl] = useState("");
   const [aiModel, setAiModel] = useState("");
 
   const errorMessage = useCallback(
@@ -188,10 +223,23 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
   async function createUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    if (!aiKey.trim() && aiModel.trim()) {
+    const aiKeyValue = aiKey.trim();
+    const aiBaseUrlValue = aiBaseUrl.trim();
+    const aiModelValue = aiModel.trim();
+    if (aiKeyValue !== "" || aiBaseUrlValue !== "" || aiModelValue !== "") {
       setStatus(null);
-      setError(t("admin.aiKeyRequiredForModel"));
-      return;
+      if (aiKeyValue === "") {
+        setError(t("admin.aiKeyRequired"));
+        return;
+      }
+      if (aiBaseUrlValue === "") {
+        setError(t("admin.aiBaseUrlRequired"));
+        return;
+      }
+      if (aiModelValue === "") {
+        setError(t("admin.aiModelRequired"));
+        return;
+      }
     }
     setBusy(true);
     setStatus(null);
@@ -205,6 +253,7 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
           password,
           role,
           aiApiKey: aiKey,
+          aiBaseUrl,
           aiModel,
         }),
       });
@@ -214,6 +263,7 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
       setPassword("");
       setRole("member");
       setAiKey("");
+      setAiBaseUrl("");
       setAiModel("");
       setStatus(t("admin.created"));
     } catch (e) {
@@ -329,6 +379,19 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
             </select>
           </label>
           <label className="stack stack-2">
+            <span className="hint">{t("admin.aiBaseUrl")}</span>
+            <input
+              type="url"
+              autoComplete="off"
+              className="field"
+              maxLength={2048}
+              placeholder={t("admin.aiBaseUrlPlaceholder")}
+              value={aiBaseUrl}
+              onChange={(e) => setAiBaseUrl(e.target.value)}
+            />
+            <span className="hint">{t("admin.aiBaseUrlHint")}</span>
+          </label>
+          <label className="stack stack-2">
             <span className="hint">{t("admin.aiKey")}</span>
             <input
               type="password"
@@ -391,7 +454,12 @@ export function AdminUsersCard({ currentUserId }: { currentUserId: string }) {
                 <option value="admin">{t("admin.roleAdmin")}</option>
               </select>
             </div>
-            <AdminUserAiEditor key={`${u.id}:${u.aiModel ?? ""}`} user={u} busy={busy} onUpdate={updateUser} />
+            <AdminUserAiEditor
+              key={`${u.id}:${u.aiBaseUrl ?? ""}:${u.aiModel ?? ""}`}
+              user={u}
+              busy={busy}
+              onUpdate={updateUser}
+            />
             <div className="row-gap">
               <button
                 type="button"

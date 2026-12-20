@@ -60,9 +60,9 @@ async function readJson<T>(res: Response): Promise<T> {
 }
 
 /**
- * True when AI calls should use the signed-in user's assigned LiteLLM key
- * through prepare → direct LiteLLM → complete. A saved/passed personal key
- * always takes precedence.
+ * True when AI calls should use the signed-in user's assigned OpenAI-compatible
+ * AI server through prepare → direct server → complete. A saved/passed personal
+ * key always takes precedence.
  */
 function shouldUseAssignedAi(settings?: AiSettings): boolean {
   const capability = getAiCapability();
@@ -88,8 +88,8 @@ function extractAiErrorDetail(record: Record<string, unknown> | null): string {
 
 /**
  * Runs one AI operation through the public prepare/complete routes and the
- * assigned LiteLLM key. The browser calls LiteLLM directly; the key is never
- * written to storage or logs by the app.
+ * user's assigned AI server. The browser calls the server directly; the key is
+ * never written to storage or logs by the app.
  */
 async function assignedAiRequest<T>(
   route: AssignedAiRoute,
@@ -108,7 +108,7 @@ async function assignedAiRequest<T>(
   const baseUrl = prepared.connection?.baseUrl?.trim() ?? "";
   const apiKey = prepared.connection?.apiKey?.trim() ?? "";
   if (!baseUrl || !apiKey) {
-    throw new Error("Assigned AI is not configured.");
+    throw new Error("No AI server is assigned to your account.");
   }
   let endpoint: string;
   try {
@@ -116,7 +116,7 @@ async function assignedAiRequest<T>(
     if (parsed.protocol !== "https:") throw new Error("invalid protocol");
     endpoint = baseUrl.replace(/\/+$/, "") + "/chat/completions";
   } catch {
-    throw new Error("Assigned AI is configured with an invalid base URL.");
+    throw new Error("The AI server assigned to your account has an invalid URL.");
   }
 
   const controller = new AbortController();
@@ -137,7 +137,7 @@ async function assignedAiRequest<T>(
     });
   } catch {
     throw new Error(
-      "The AI service could not be reached. Check your company network or VPN connection and try again.",
+      "The AI server could not be reached. Check your network or VPN connection and try again.",
     );
   } finally {
     clearTimeout(timer);
@@ -147,10 +147,10 @@ async function assignedAiRequest<T>(
   try {
     rawResponse = await aiRes.text();
   } catch {
-    throw new Error("The AI service returned an invalid response.");
+    throw new Error("The AI server returned an invalid response.");
   }
   if (rawResponse.length > MAX_AI_RESPONSE_CHARS) {
-    throw new Error("The AI service returned too much data.");
+    throw new Error("The AI server returned too much data.");
   }
   let parsedResponse: unknown = null;
   try {
@@ -166,16 +166,16 @@ async function assignedAiRequest<T>(
     const detail = extractAiErrorDetail(record).replaceAll(apiKey, "[redacted]").slice(0, 300);
     if (aiRes.status === 401 || aiRes.status === 403) {
       throw new Error(
-        "The AI key assigned to your account was rejected. Ask an administrator to update it.",
+        "The AI server assigned to your account rejected the key. Ask an administrator to update it.",
       );
     }
     if (aiRes.status === 429) {
-      throw new Error(detail || "The AI service rate or budget limit was reached. Try again later.");
+      throw new Error(detail || "The AI server rate or budget limit was reached. Try again later.");
     }
-    throw new Error(detail || `The AI service returned an error (${aiRes.status}).`);
+    throw new Error(detail || `The AI server returned an error (${aiRes.status}).`);
   }
   if (!record) {
-    throw new Error("The AI service returned an invalid response.");
+    throw new Error("The AI server returned an invalid response.");
   }
   const choices = record.choices;
   const choice =
@@ -198,7 +198,7 @@ async function assignedAiRequest<T>(
   }
   const reply = content.trim();
   if (reply.length > MAX_AI_RESPONSE_CHARS) {
-    throw new Error("The AI service returned too much data.");
+    throw new Error("The AI server returned too much data.");
   }
 
   const completeRes = await fetch("/api/ai-complete", {
