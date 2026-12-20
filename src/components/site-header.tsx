@@ -8,8 +8,9 @@ import { type MessageKey } from "@/i18n/messages";
 import { useI18n } from "@/i18n/provider";
 import { getCurrentUser, type CurrentUser } from "@/lib/current-user";
 import { isLoginPath } from "@/lib/paths";
-import { useResolvedTheme } from "@/lib/theme";
+import { THEMES, useTheme, type Theme } from "@/lib/theme";
 import { LogoutLink } from "./logout-link";
+import { MoonIcon, ScreenIcon, SunIcon } from "./theme-icons";
 
 const links: { href: string; label: MessageKey }[] = [
   { href: "/", label: "nav.dashboard" },
@@ -34,9 +35,18 @@ const localeFlags: Record<Locale, string> = {
   nl: "🇳🇱",
 };
 
+const themeOptions: Record<
+  Theme,
+  { label: MessageKey; Icon: typeof SunIcon }
+> = {
+  light: { label: "theme.light", Icon: SunIcon },
+  system: { label: "theme.system", Icon: ScreenIcon },
+  dark: { label: "theme.dark", Icon: MoonIcon },
+};
+
 export function SiteHeader() {
   const { locale, setLocale, t } = useI18n();
-  const [theme, setTheme] = useResolvedTheme();
+  const [theme, setTheme] = useTheme();
   const pathname = usePathname();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [userLoaded, setUserLoaded] = useState(false);
@@ -131,15 +141,28 @@ export function SiteHeader() {
             </div>
           </div>
         )}
-        <button
-          type="button"
-          className="theme-icon"
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          aria-label={t("theme.toggle")}
-          title={t("theme.toggle")}
+        <div
+          className="theme-switcher"
+          role="group"
+          aria-label={t("theme.label")}
         >
-          {theme === "dark" ? "☾" : "️☼"}
-        </button>
+          {THEMES.map((value) => {
+            const { label, Icon } = themeOptions[value];
+            return (
+              <button
+                key={value}
+                type="button"
+                className="theme-option"
+                onClick={() => setTheme(value)}
+                aria-pressed={theme === value}
+                aria-label={t(label)}
+                title={t(label)}
+              >
+                <Icon />
+              </button>
+            );
+          })}
+        </div>
         <div
           className="locale-switcher"
           role="group"

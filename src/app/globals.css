@@ -20,6 +20,10 @@
   --green-bg: #052e16;
   --red: #f87171;
   --red-bg: #450a0a;
+  --theme-switch-bg: #0a0a0a;
+  --theme-switch-border: #262626;
+  --theme-switch-active: #262626;
+  --theme-switch-active-shadow: none;
 }
 
 @media (prefers-color-scheme: light) {
@@ -36,6 +40,10 @@
     --green-bg: #dcfce7;
     --red: #b91c1c;
     --red-bg: #fee2e2;
+    --theme-switch-bg: #f1f5f9;
+    --theme-switch-border: #e2e8f0;
+    --theme-switch-active: #ffffff;
+    --theme-switch-active-shadow: 0 1px 2px rgb(15 23 42 / 0.12);
   }
 }
 
@@ -52,6 +60,10 @@
   --green-bg: #dcfce7;
   --red: #b91c1c;
   --red-bg: #fee2e2;
+  --theme-switch-bg: #f1f5f9;
+  --theme-switch-border: #e2e8f0;
+  --theme-switch-active: #ffffff;
+  --theme-switch-active-shadow: 0 1px 2px rgb(15 23 42 / 0.12);
 }
 
 html {
@@ -183,21 +195,46 @@ button:disabled {
   font-weight: 600;
 }
 
-.theme-icon {
+.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   margin-left: auto;
+  padding: 3px;
+  background: var(--theme-switch-bg);
+  border: 1px solid var(--theme-switch-border);
+  border-radius: 0.75rem;
+}
+
+.theme-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
   padding: 0;
-  font-size: 1.5rem;
-  line-height: 1;
+  color: var(--subtle);
   background: none;
-  border-radius: 0.2rem;
+  border-radius: 0.5rem;
   cursor: pointer;
 }
 
-.theme-icon:hover {
-  opacity: 0.8;
+.theme-option svg {
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
-.theme-icon:focus-visible {
+.theme-option:hover {
+  color: var(--foreground);
+}
+
+.theme-option[aria-pressed="true"] {
+  color: var(--foreground);
+  background: var(--theme-switch-active);
+  box-shadow: var(--theme-switch-active-shadow);
+}
+
+.theme-option:focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 2px;
 }
@@ -834,10 +871,20 @@ button:disabled {
     white-space: nowrap;
   }
 
-  .theme-icon {
+  .theme-switcher {
     grid-column: 3;
     grid-row: 1;
     margin-left: 0;
+  }
+
+  .theme-option {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .theme-option svg {
+    width: 1rem;
+    height: 1rem;
   }
 
   .locale-switcher {

@@ -33,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var u=localStorage.getItem("learndutch.activeUser")||"anonymous";var t=localStorage.getItem("learndutch."+u+".theme");if(t===null)t=localStorage.getItem("learndutch.theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}})();`,
+            __html: `(function(){try{var u=localStorage.getItem("learndutch.activeUser")||"anonymous";var t=localStorage.getItem("learndutch."+u+".theme");if(t===null)t=localStorage.getItem("learndutch.theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;else if(t==="system")delete document.documentElement.dataset.theme;}catch(e){}})();`,
           }}
         />
       </head>
