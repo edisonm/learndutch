@@ -5,6 +5,8 @@ combines a curated CEFR curriculum with spaced-repetition flashcards, grammar
 practice, readings, listening, speaking and writing exercises, and an optional
 AI tutor.
 
+**Live app:** <https://dutch.edisonm.com>
+
 The course is standalone: it is **not** a companion to any textbook and does
 not reproduce any published course. The curriculum is original and organised
 in four CEFR bands:

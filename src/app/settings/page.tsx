@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AboutCard } from "@/components/about-card";
 import { AdminUsersCard } from "@/components/admin-users-card";
 import { AiSettingsCard } from "@/components/ai-settings-card";
 import { useI18n } from "@/i18n/provider";
@@ -34,6 +35,7 @@ export default function SettingsPage() {
       ) : null}
       <AiSettingsCard />
       {user?.role === "admin" ? <AdminUsersCard currentUserId={user.id} /> : null}
+      <AboutCard />
     </div>
   );
 }

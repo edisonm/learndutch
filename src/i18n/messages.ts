@@ -302,6 +302,10 @@ const en = {
   "settings.guestIntro": "You are using the app as a guest. Progress and settings stay in this browser.",
   "settings.usersTitle": "Users",
   "settings.usersIntro": "Create and manage accounts for this app.",
+  "settings.aboutTitle": "About",
+  "settings.aboutIntro":
+    "LearnDutch is open source. The source code, issues and releases are on GitHub.",
+  "settings.sourceCode": "View source on GitHub",
 
   "admin.username": "Username",
   "admin.displayName": "Display name",
@@ -676,6 +680,10 @@ const es: Messages = {
   "settings.guestIntro": "Estás usando la aplicación como invitado. El progreso y los ajustes permanecen en este navegador.",
   "settings.usersTitle": "Usuarios",
   "settings.usersIntro": "Crea y gestiona cuentas de esta aplicación.",
+  "settings.aboutTitle": "Acerca de",
+  "settings.aboutIntro":
+    "LearnDutch es de código abierto. El código fuente, las incidencias y las versiones están en GitHub.",
+  "settings.sourceCode": "Ver el código en GitHub",
 
   "admin.username": "Usuario",
   "admin.displayName": "Nombre visible",
@@ -1046,6 +1054,10 @@ const nl: Messages = {
   "settings.guestIntro": "Je gebruikt de app als gast. Voortgang en instellingen blijven in deze browser.",
   "settings.usersTitle": "Gebruikers",
   "settings.usersIntro": "Maak accounts voor deze app en beheer ze.",
+  "settings.aboutTitle": "Over",
+  "settings.aboutIntro":
+    "LearnDutch is open source. De broncode, issues en releases staan op GitHub.",
+  "settings.sourceCode": "Bekijk de broncode op GitHub",
 
   "admin.username": "Gebruikersnaam",
   "admin.displayName": "Weergavenaam",
